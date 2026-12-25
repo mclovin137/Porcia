@@ -1,11 +1,11 @@
-package porcia.catalogo;
+package porcia.catalogo.foto.integracao;
 
 /** Na loja pública as fotos são publicadas junto com a página, com o resumo do conteúdo como nome. O endereço não vence. */
-class FotosEstaticas implements Fotos {
+public class ArmazemDeFotosEstaticas implements IArmazemDeFotos {
 
     private final String prefixo;
 
-    FotosEstaticas(String prefixo) {
+    public ArmazemDeFotosEstaticas(String prefixo) {
         this.prefixo = prefixo;
     }
 

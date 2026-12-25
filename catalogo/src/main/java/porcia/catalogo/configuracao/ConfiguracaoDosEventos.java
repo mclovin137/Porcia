@@ -1,4 +1,4 @@
-package porcia.catalogo;
+package porcia.catalogo.configuracao;
 
 import io.smallrye.config.ConfigMapping;
 import java.net.URI;

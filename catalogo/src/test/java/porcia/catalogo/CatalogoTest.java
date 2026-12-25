@@ -28,6 +28,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import porcia.catalogo.foto.dominio.Imagem;
+import porcia.catalogo.foto.integracao.ArmazemDeFotosEstaticas;
 import porcia.comum.Banco;
 import porcia.comum.Nuvem;
 import porcia.comum.evento.actor.PublicarPendentesActor;
@@ -168,7 +170,7 @@ class CatalogoTest {
 
     @Test
     void fotoEstaticaNaoVence() {
-        assertEquals("/fotos/a.webp", new FotosEstaticas("/fotos/").endereco("produtos/1/a.webp"));
+        assertEquals("/fotos/a.webp", new ArmazemDeFotosEstaticas("/fotos/").endereco("produtos/1/a.webp"));
         given().get("/api/produtos").then().header("Cache-Control", startsWith("private"));
     }
 }
