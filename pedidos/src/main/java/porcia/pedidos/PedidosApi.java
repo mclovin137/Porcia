@@ -12,6 +12,8 @@ import java.util.UUID;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.RestResponse;
 import porcia.comum.ErroNegocio;
+import porcia.pedidos.sessao.rest.ComSessao;
+import porcia.pedidos.sessao.rest.Sessao;
 
 @Path("/api/pedidos")
 @ComSessao

@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.evento.integracao;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,9 +11,9 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.Message;
 
 /** Lê uma fila até ser parado. A mensagem só é apagada depois de tratada; a que falha volta sozinha e, na quinta vez, vai para o descarte. */
-class Consumidor implements Runnable {
+public class ConsumidorSqs implements Runnable {
 
-    private static final Logger REGISTRO = Logger.getLogger(Consumidor.class);
+    private static final Logger REGISTRO = Logger.getLogger(ConsumidorSqs.class);
     private static final int ESPERA_SEGUNDOS = 5;
 
     private final SqsClient sqs;
@@ -22,7 +22,7 @@ class Consumidor implements Runnable {
     private final Consumer<Evento> tratador;
     private volatile boolean parado;
 
-    Consumidor(SqsClient sqs, ObjectMapper json, String fila, Consumer<Evento> tratador) {
+    public ConsumidorSqs(SqsClient sqs, ObjectMapper json, String fila, Consumer<Evento> tratador) {
         this.sqs = sqs;
         this.json = json;
         this.fila = fila;
@@ -74,7 +74,7 @@ class Consumidor implements Runnable {
         }
     }
 
-    void parar() {
+    public void parar() {
         parado = true;
     }
 }

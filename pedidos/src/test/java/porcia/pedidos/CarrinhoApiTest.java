@@ -23,6 +23,7 @@ import porcia.comum.Nuvem;
 import porcia.comum.evento.dto.Evento;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.comum.evento.integracao.PublicadorSqs;
+import porcia.pedidos.sessao.rest.PortaDaSessao;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;

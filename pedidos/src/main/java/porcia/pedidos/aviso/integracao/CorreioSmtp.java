@@ -1,14 +1,14 @@
-package porcia.pedidos;
+package porcia.pedidos.aviso.integracao;
 
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.Mailer;
 import java.util.UUID;
 
-class CorreioSmtp implements Correio {
+public class CorreioSmtp implements ICorreio {
 
     private final Mailer mailer;
 
-    CorreioSmtp(Mailer mailer) {
+    public CorreioSmtp(Mailer mailer) {
         this.mailer = mailer;
     }
 

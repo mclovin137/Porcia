@@ -8,6 +8,8 @@ import jakarta.ws.rs.QueryParam;
 import java.util.List;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
+import porcia.pedidos.sessao.rest.ComSessao;
+import porcia.pedidos.sessao.rest.Sessao;
 
 @Path("/api/frete")
 @ComSessao

@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.sessao.rest;
 
 import jakarta.enterprise.context.RequestScoped;
 import java.nio.charset.StandardCharsets;
@@ -8,11 +8,11 @@ import java.util.HexFormat;
 
 /** O banco só conhece o resumo do cookie: quem lê o banco não consegue assumir a sessão de ninguém. */
 @RequestScoped
-class Sessao {
+public class Sessao {
 
     private String id;
 
-    void definir(String cookie) {
+    public void definir(String cookie) {
         try {
             id = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(cookie.getBytes(StandardCharsets.US_ASCII)));
         } catch (NoSuchAlgorithmException e) {
@@ -20,7 +20,7 @@ class Sessao {
         }
     }
 
-    String id() {
+    public String id() {
         return id;
     }
 }
