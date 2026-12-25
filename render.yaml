@@ -38,6 +38,7 @@ services:
       - {key: PORCIA_EVENTOS_DESTINO, value: direto}
       - {key: PORCIA_PAGAMENTO_ONDE, value: embutido}
       - {key: PORCIA_AVISOS_CANAL, value: simulado}
+      - {key: PORCIA_AVISOS_GUARDAR_EMAIL, value: 1D}
       - {key: PORCIA_EVENTOS_INTERVALO, value: 5s}
       - {key: PORCIA_RESERVA_INTERVALO, value: 5s}
       - {key: QUARKUS_DATASOURCE_JDBC_MAX_SIZE, value: "8"}

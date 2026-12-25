@@ -42,8 +42,9 @@ public class FilaDAO {
                 .map(OptionalLong::of).orElse(OptionalLong.empty());
     }
 
-    public void sair(String sessao) {
-        banco.executar("delete from fila where sessao = ?", sessao);
+    /** Falso se não há passe valendo. Entre chamadas simultâneas com o mesmo passe, só uma recebe verdadeiro. */
+    public boolean gastarPasse(String sessao) {
+        return banco.executar("delete from fila where sessao = ? and passe_ate >= now()", sessao) == 1;
     }
 
     public void apagarAntigos() {

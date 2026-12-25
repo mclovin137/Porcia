@@ -3,6 +3,7 @@ package porcia.pedidos.pedido.dao;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -76,6 +77,15 @@ public class PedidoDAO {
     /** Pedido de outra sessão é tratado como inexistente. */
     public Optional<Pedido> buscarDaSessao(UUID id, String sessao) {
         return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(PedidoGravado::pedido);
+    }
+
+    /** O pedido continua inteiro para a conta do estoque; só deixa de apontar para uma pessoa. */
+    public int esquecerEmails(Duration idade) {
+        return banco.executar("""
+                update pedido set email = ''
+                 where email <> '' and estado in ('CONFIRMADO', 'RECUSADO', 'EXPIRADO') and alterado_em < now() - make_interval(secs => ?)
+                   and (estado <> 'CONFIRMADO' or exists (select 1 from aviso where pedido_id = pedido.id and enviado_em is not null))""",
+                (double) idade.toSeconds());
     }
 
     private PedidoGravado ler(ResultSet r) throws SQLException {
