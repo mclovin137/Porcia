@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="3">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Black Friday na Pórcia</title>
+  <meta name="description" content="Resultado do teste de carga: compras disputando os últimos 50 itens, sem vender a mais.">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="design/tokens.css">
+  <link rel="stylesheet" href="design/base.css">
+  <link rel="stylesheet" href="design/animacoes.css">
+  <link rel="stylesheet" href="design/componentes.css">
+  <link rel="stylesheet" href="loja.css">
+  <script src="relatorio.js" type="module"></script>
+</head>
+<body>
+  <header class="topo"><a class="topo__marca" href="./">Pórcia</a><span class="topo__espaco"></span><a class="btn btn--fantasma btn--pequeno" href="./">Ver a loja</a></header>
+  <main class="container loja relatorio" id="conteudo">
+    <h1>Black Friday</h1>
+    <p id="resumo" role="status">Carregando o último teste.</p>
+    <div class="tabela-wrap" id="metas" hidden>
+      <table class="tabela">
+        <thead><tr><th scope="col">O que foi medido</th><th scope="col">Resultado</th><th scope="col">Meta</th><th scope="col">Situação</th></tr></thead>
+        <tbody id="linhas"></tbody>
+      </table>
+    </div>
+    <div id="graficos"></div>
+    <p class="texto-suave" id="origem"></p>
+  </main>
+</body>
+</html>

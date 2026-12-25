@@ -1,0 +1,53 @@
+/* Só o arranjo desta loja; cor, fonte e movimento vêm de design/. */
+.loja { padding-block: var(--espaco-6) var(--espaco-8); }
+.loja__entrada { display: flex; flex-wrap: wrap; gap: var(--espaco-5); justify-content: space-between; align-items: end; margin-bottom: var(--espaco-6); }
+.loja__busca { flex: 1 1 16rem; max-width: 24rem; }
+@media (max-width: 40rem) { .loja__busca { max-width: none; } }
+.produtos { list-style: none; margin: 0 0 var(--espaco-6); padding: 0; display: grid; gap: var(--espaco-6) var(--espaco-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.produto { display: flex; flex-direction: column; gap: var(--espaco-2); }
+.produto__foto { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--raio-md); background: var(--cor-superficie-2); }
+.produto h2, .produto p { margin: 0; }
+.produto h2 { font-size: var(--texto-lg); }
+.produto__descricao { color: var(--cor-texto-suave); font-size: var(--texto-sm); flex: 1; }
+.produto__linha { display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-3); min-height: var(--altura-controle); }
+.produto__preco { font-weight: 700; font-variant-numeric: tabular-nums; }
+.produto__faixa { display: block; white-space: nowrap; color: var(--cor-acento-texto); font-size: var(--texto-sm); }
+.aviso-sono { background: var(--cor-superficie-2); border-radius: var(--raio-md); padding: var(--espaco-3) var(--espaco-4); margin-bottom: var(--espaco-5); }
+.modal { padding: var(--espaco-5); }
+.modal .modal__titulo, .modal .modal__corpo, .modal .modal__acoes { padding-inline: 0; padding-top: 0; }
+.modal .modal__acoes { padding-bottom: 0; }
+.modal__corpo p { margin: 0 0 var(--espaco-3); }
+.modal__corpo ul { margin: 0 0 var(--espaco-3); }
+.carrinho { width: min(100% - 2rem, 32rem); }
+.carrinho__topo, .carrinho__total { display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-3); }
+.carrinho__total { font-size: var(--texto-lg); font-variant-numeric: tabular-nums; }
+.carrinho__frete { margin: 0; color: var(--cor-texto-suave); }
+.carrinho__frete:empty { display: none; }
+.carrinho__erro { color: var(--cor-erro); }
+.carrinho__erro:empty { display: none; }
+.carrinho form { display: grid; gap: var(--espaco-4); margin-top: var(--espaco-4); }
+.linha { display: grid; grid-template-columns: 1fr auto auto; gap: var(--espaco-2) var(--espaco-3); align-items: center; padding-block: var(--espaco-3); border-bottom: 1px solid var(--cor-borda); }
+.linha p { margin: 0; }
+.linha__aviso { grid-column: 1 / -1; font-size: var(--texto-sm); color: var(--cor-aviso); }
+.linha select { min-height: var(--altura-controle); padding-inline: var(--espaco-2); border: 1px solid var(--cor-borda-forte); border-radius: var(--raio-sm); background: var(--cor-superficie); color: inherit; font: inherit; }
+.simulacao fieldset { border: 0; margin: 0; display: grid; gap: var(--espaco-2); }
+.simulacao label { display: flex; gap: var(--espaco-2); align-items: center; min-height: var(--altura-controle); }
+.pedido__itens { padding-left: var(--espaco-4); }
+#numero-pedido { overflow-wrap: anywhere; }
+.relatorio { max-width: 52rem; }
+.relatorio figure { margin: var(--espaco-6) 0 0; }
+.relatorio figcaption { font-weight: 600; margin-bottom: var(--espaco-2); }
+.relatorio .tabela-wrap { margin-top: var(--espaco-5); }
+.relatorio #origem { margin-top: var(--espaco-6); }
+.status--erro { color: var(--cor-erro); }
+.grafico { width: 100%; height: auto; }
+.grafico text { font-size: 12px; fill: var(--cor-texto-suave); font-variant-numeric: tabular-nums; }
+.grafico__grade { stroke: var(--cor-borda); }
+.grafico__linha { fill: none; stroke: var(--cor-primaria); stroke-width: 2.5; stroke-linejoin: round; }
+.grafico__meta { stroke: var(--cor-acento); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.grafico .grafico__meta-texto { fill: var(--cor-acento-texto); }
+.carrinho__erro[data-fila] { color: var(--cor-texto); }
+@media (max-width: 40rem) {
+  .relatorio .tabela :is(th, td):nth-child(3) { display: none; }
+  .relatorio .tabela :is(th, td) { padding-inline: var(--espaco-3); }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "porcia",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Endereços que o Render der aos dois serviços. O deploy pode trocá-los com --var.
+  "vars": { "CATALOGO": "https://porcia-catalogo.onrender.com", "PEDIDOS": "https://porcia-pedidos.onrender.com" }
+}

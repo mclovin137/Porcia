@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="3">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pórcia, empório do Cerrado</title>
+  <meta name="description" content="Loja de demonstração: estoque que nunca vende a mais, mesmo com centenas de compras ao mesmo tempo.">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="design/tokens.css">
+  <link rel="stylesheet" href="design/base.css">
+  <link rel="stylesheet" href="design/animacoes.css">
+  <link rel="stylesheet" href="design/componentes.css">
+  <link rel="stylesheet" href="loja.css">
+  <script src="design/componentes.js" defer></script>
+  <script src="loja.js" type="module"></script>
+</head>
+<body>
+  <a class="pular-link" href="#conteudo">Pular para os produtos</a>
+  <header class="topo">
+    <a class="topo__marca" href="./">Pórcia</a>
+    <span class="topo__espaco"></span>
+    <a class="btn btn--fantasma btn--pequeno" href="relatorio.html">Black Friday</a>
+    <button type="button" class="btn btn--pequeno" id="abrir-carrinho">Carrinho <span id="contagem">0</span></button>
+  </header>
+
+  <main class="container loja" id="conteudo">
+    <p class="aviso-sono" id="acordando" role="status" hidden>A loja estava dormindo. Ela leva cerca de um minuto para acordar; os produtos aparecem sozinhos.</p>
+    <div class="loja__entrada">
+      <div>
+        <h1>Empório do Cerrado</h1>
+        <p class="texto-suave">Loja de demonstração. Nada é cobrado nem entregue.</p>
+      </div>
+      <form role="search" class="campo loja__busca" id="busca">
+        <label class="campo__rotulo" for="termo">Buscar produto</label>
+        <input class="campo__entrada" id="termo" type="search" name="busca" maxlength="80" autocomplete="off">
+      </form>
+    </div>
+    <ul class="produtos" id="produtos" aria-live="polite" aria-busy="true"></ul>
+    <div class="btn-grupo"><button type="button" class="btn btn--secundario" id="mais" hidden>Mostrar mais produtos</button></div>
+  </main>
+
+  <dialog class="modal carrinho" id="carrinho" aria-labelledby="titulo-carrinho">
+    <div class="carrinho__topo">
+      <h2 class="modal__titulo" id="titulo-carrinho">Seu carrinho</h2>
+      <button type="button" class="btn btn--fantasma btn--pequeno" id="fechar-carrinho">Fechar</button>
+    </div>
+    <div id="itens"></div>
+    <form id="checkout" novalidate hidden>
+      <div class="campo" id="campo-email">
+        <label class="campo__rotulo" for="email">E-mail para a confirmação</label>
+        <input class="campo__entrada" id="email" type="email" name="email" autocomplete="email" maxlength="200" required aria-describedby="erro-email">
+        <p class="campo__erro" id="erro-email">Confira o e-mail, por exemplo ana@exemplo.com.</p>
+      </div>
+      <div class="campo" id="campo-uf" hidden>
+        <label class="campo__rotulo" for="uf">Estado de entrega</label>
+        <select class="campo__entrada" id="uf" name="uf" aria-describedby="erro-uf"><option value="">Escolha</option></select>
+        <p class="campo__erro" id="erro-uf">Escolha o estado para calcular o frete.</p>
+      </div>
+      <details class="acordeao__item simulacao">
+        <summary class="acordeao__titulo">Pagamento falso: aprovar</summary>
+        <fieldset class="acordeao__conteudo">
+          <legend>O que o pagamento deve responder?</legend>
+          <label><input type="radio" name="cenario" value="APROVAR" checked> Aprovar</label>
+          <label><input type="radio" name="cenario" value="RECUSAR"> Recusar</label>
+          <label><input type="radio" name="cenario" value="DEMORAR"> Aprovar, mas demorar para responder</label>
+        </fieldset>
+      </details>
+      <p class="carrinho__frete" id="frete" role="status"></p>
+      <p class="carrinho__total"><span>Total</span> <strong id="total"></strong></p>
+      <p class="carrinho__erro" id="erro-compra" role="alert"></p>
+      <button type="submit" class="btn" id="comprar"><span class="btn__girar" aria-hidden="true"></span>Comprar</button>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="pedido" aria-labelledby="titulo-pedido">
+    <h2 class="modal__titulo" id="titulo-pedido"></h2>
+    <div class="modal__corpo" aria-live="polite">
+      <p id="texto-pedido"></p>
+      <ul class="pedido__itens" id="itens-pedido"></ul>
+      <p class="texto-suave" id="numero-pedido"></p>
+    </div>
+    <div class="modal__acoes"><button type="button" class="btn" id="fechar-pedido">Voltar à loja</button></div>
+  </dialog>
+  <noscript><p class="container">A loja precisa de JavaScript para mostrar os produtos.</p></noscript>
+</body>
+</html>

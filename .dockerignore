@@ -1,0 +1,7 @@
+*
+!catalogo/target/quarkus-app
+!catalogo/target/*-runner
+!pedidos/target/quarkus-app
+!pagamento/target/quarkus-app
+!loja/dist
+!infra/imagens

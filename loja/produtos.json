@@ -1,0 +1,14 @@
+[
+  {"foto": "acucar", "nome": "Açúcar mascavo", "descricao": "Pacote de 1 kg, moído fino e sem refino.", "precoCentavos": 1490, "pesoGramas": 1000, "volumeCm3": 1300, "estoque": 200},
+  {"foto": "cafe", "nome": "Café em grãos", "descricao": "250 g de torra média, com notas de chocolate.", "precoCentavos": 3290, "pesoGramas": 250, "volumeCm3": 900, "estoque": 120},
+  {"foto": "mel", "nome": "Mel silvestre", "descricao": "Pote de 500 g, colhido no Cerrado.", "precoCentavos": 3800, "pesoGramas": 820, "volumeCm3": 700, "estoque": 80},
+  {"foto": "baru", "nome": "Castanha de baru", "descricao": "150 g de castanha torrada, sem sal.", "precoCentavos": 4250, "pesoGramas": 150, "volumeCm3": 450, "estoque": 50},
+  {"foto": "goiabada", "nome": "Goiabada cascão", "descricao": "Barra de 600 g, com pedaços da fruta.", "precoCentavos": 2790, "pesoGramas": 600, "volumeCm3": 600, "estoque": 90},
+  {"foto": "doce", "nome": "Doce de leite", "descricao": "Pote de 400 g, cozido no tacho.", "precoCentavos": 2650, "pesoGramas": 680, "volumeCm3": 600, "estoque": 100},
+  {"foto": "geleia", "nome": "Geleia de jabuticaba", "descricao": "Vidro de 230 g, feita só com fruta e açúcar.", "precoCentavos": 2390, "pesoGramas": 400, "volumeCm3": 380, "estoque": 60},
+  {"foto": "farinha", "nome": "Farinha de mandioca", "descricao": "Pacote de 1 kg, torrada e crocante.", "precoCentavos": 1150, "pesoGramas": 1000, "volumeCm3": 1600, "estoque": 150},
+  {"foto": "polvilho", "nome": "Polvilho azedo", "descricao": "500 g para pão de queijo e biscoito.", "precoCentavos": 990, "pesoGramas": 500, "volumeCm3": 850, "estoque": 150},
+  {"foto": "pimenta", "nome": "Pimenta-de-cheiro em conserva", "descricao": "Vidro de 200 g, aroma forte e pouca ardência.", "precoCentavos": 1980, "pesoGramas": 380, "volumeCm3": 350, "estoque": 70},
+  {"foto": "cha", "nome": "Chá de capim-limão", "descricao": "Lata com 40 g de folhas secas.", "precoCentavos": 1690, "pesoGramas": 140, "volumeCm3": 650, "estoque": 8},
+  {"foto": "rapadura", "nome": "Rapadura", "descricao": "Tijolo de 500 g, de cana crua.", "precoCentavos": 1290, "pesoGramas": 500, "volumeCm3": 400, "estoque": 0}
+]
