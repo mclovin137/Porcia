@@ -1,0 +1,40 @@
+# A versão pública na própria máquina, com a mesma configuração do render.yaml. Usada por scripts/publica-local.sh.
+name: porcia-publica
+services:
+  banco:
+    image: postgres:16-alpine
+    environment: {POSTGRES_DB: porcia, POSTGRES_PASSWORD: local}
+    volumes: [./papeis.sql:/papeis.sql:ro]
+    healthcheck: {test: [CMD, pg_isready, -h, 127.0.0.1, -d, porcia], interval: 2s, retries: 30}
+  catalogo:
+    image: ${IMAGEM_CATALOGO:?}
+    depends_on: {banco: {condition: service_healthy}}
+    ports: ["127.0.0.1:8181:8081"]
+    mem_limit: 512m
+    environment:
+      PORCIA_BANCO_URL: jdbc:postgresql://banco/porcia
+      PORCIA_BANCO_USUARIO: catalogo
+      PORCIA_BANCO_SENHA: local-catalogo
+      PORCIA_ADMIN_TOKEN: ${PORCIA_ADMIN_TOKEN:?}
+      PORCIA_FOTOS_ORIGEM: estaticas
+      PORCIA_EVENTOS_DESTINO: http
+      PORCIA_EVENTOS_URL: http://pedidos:8082/interno/eventos
+      PORCIA_EVENTOS_TOKEN: ${PORCIA_EVENTOS_TOKEN:?}
+      QUARKUS_FLYWAY_CONNECT_RETRIES: "20"
+  pedidos:
+    image: ${IMAGEM_PEDIDOS:?}
+    depends_on: {banco: {condition: service_healthy}}
+    ports: ["127.0.0.1:8182:8082"]
+    mem_limit: 512m
+    environment:
+      PORCIA_BANCO_URL: jdbc:postgresql://banco/porcia
+      PORCIA_BANCO_USUARIO: pedidos
+      PORCIA_BANCO_SENHA: local-pedidos
+      PORCIA_ADMIN_TOKEN: ${PORCIA_ADMIN_TOKEN:?}
+      PORCIA_EVENTOS_TOKEN: ${PORCIA_EVENTOS_TOKEN:?}
+      PORCIA_CARRINHO_ONDE: postgres
+      PORCIA_EVENTOS_DESTINO: direto
+      PORCIA_PAGAMENTO_ONDE: embutido
+      PORCIA_AVISOS_CANAL: simulado
+      PORCIA_SESSAO_SEGURA: "false"
+      QUARKUS_FLYWAY_CONNECT_RETRIES: "20"

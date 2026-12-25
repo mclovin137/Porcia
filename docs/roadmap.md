@@ -1,17 +1,14 @@
 # Roadmap
 
-Cada bloco é uma **versão** agrupando tasks por tema e risco, **sem teto rígido de quantidade**, entregue numa sprint sem data definida e fechada com a skill `fechar-versao`. Cada task é pequena, com critério de conclusão e testes; cada PR altera no máximo 30 arquivos e pode agrupar tasks relacionadas. Uma task está concluída após o merge em `dev` com a CI rápida verde. A ordem das versões é a prioridade; reordenar é decisão do dono.
+Cada etapa é uma versão da especificação "Pórcia: arquitetura e roadmap". `implementada` quer dizer pronta num PR, com a prova indicada; vira `concluída` no merge em `dev`. O que depende do dono está em [pendencias.md](pendencias.md).
 
-## v0.1.0 — `<nome curto>` · status: planejado
-
-- **Objetivo e aceite:** `<resultado observável; critérios verificáveis>`
-- **Superfícies de risco:** `<auth, dados, UI, CI, operação ou nenhuma>`
-- **Decisões de arquitetura e estratégia de testes:** `<resumo; link para ADR/HLD se existir>`
-
-| # | Task | Dependência | Critério de conclusão e testes | Status |
-|---|---|---|---|---|
-| 1 | `<task pequena>` | — | `<critério + teste correspondente>` | pendente |
-
-**Definição de pronto da task:** critério de conclusão atendido, testes das regras de negócio, CI rápida verde, docs afetadas atualizadas (checklist do `PULL_REQUEST_TEMPLATE`). **Retro da versão (3 linhas, ao fechar):** o que funcionou, o que custou mais que o esperado (CI, rodadas de revisão, retrabalho) e uma mudança para a próxima; dados em `metricas-fluxo` e Spock.
-
-Status da versão: `planejado` → `em andamento` → `em revisão` (PR `dev → main`) → `lançado`. Status da task: `pendente` → `concluída` (merge em `dev` com testes verdes). Pendências baixas de uma versão viram task da próxima.
+| Versão | Etapa | Critério de pronto | Status |
+|---|---|---|---|
+| v0.1.0 | [0. Fundação e deploy](prd/etapa-0.md) | Um comando sobe o ambiente local; um commit chega à URL pública | **parcial: falta a URL pública** |
+| v0.2.0 | [1. Vitrine](prd/etapa-1.md) | "acucar" encontra "açúcar"; foto abre com a página em cache | implementada |
+| v0.3.0 | [2. Carrinho](prd/etapa-2.md) | Duas sessões nunca veem o mesmo carrinho; vencido não aparece | implementada |
+| v0.4.0 | [3. Checkout](prd/etapa-3.md) | 500 compras de 50 itens: 50 vendidas, sem deadlock nem erro 500 | implementada |
+| v0.5.0 | [4. Pagamento e confirmação](prd/etapa-4.md) (MVP) | Derrubar pedidos não perde estoque, cobrança nem e-mail | implementada |
+| v0.6.0 | [5. Kubernetes](prd/etapa-5.md) | Publicar durante a carga sem erro HTTP | implementada |
+| v0.7.0 | [6. Black Friday](prd/etapa-6.md) | Metas de p95 e conta do estoque exata, com gráfico | **parcial: falta a carga cheia no notebook** |
+| v0.8.0 | 7. Extensões: [fila](prd/etapa-7-fila.md), [gradual](prd/etapa-7-gradual.md), [frete](prd/etapa-7-frete.md) | Cada uma com o próprio PRD | implementada; falta o Ariel verdadeiro |

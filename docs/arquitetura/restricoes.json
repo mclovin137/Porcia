@@ -1,0 +1,9 @@
+{
+  "versao": 1,
+  "raizes": {"java": ["catalogo/src/main/java", "pedidos/src/main/java", "pagamento/src/main/java", "comum/src/main/java", "pagamento-falso/src/main/java"]},
+  "regras": [
+    {"id": "RA-001", "fonte": "docs/rules.md", "de": ["catalogo/src/main/java/**"], "nao_importa": ["pedidos/src/main/java/**", "pagamento/src/main/java/**", "pagamento-falso/src/main/java/**"]},
+    {"id": "RA-002", "fonte": "docs/rules.md", "de": ["pedidos/src/main/java/**"], "nao_importa": ["catalogo/src/main/java/**", "pagamento/src/main/java/**"]},
+    {"id": "RA-003", "fonte": "docs/rules.md", "de": ["comum/src/main/java/**"], "nao_importa": ["catalogo/src/main/java/**", "pedidos/src/main/java/**", "pagamento/src/main/java/**", "pagamento-falso/src/main/java/**"]}
+  ]
+}
