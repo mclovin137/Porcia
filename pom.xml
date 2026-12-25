@@ -9,6 +9,8 @@
   <modules>
     <module>comum</module>
     <module>catalogo</module>
+    <module>pagamento-falso</module>
+    <module>pagamento</module>
     <module>pedidos</module>
   </modules>
   <properties>
@@ -32,6 +34,7 @@
         <version>${quarkus.platform.version}</version><type>pom</type><scope>import</scope>
       </dependency>
       <dependency><groupId>porcia</groupId><artifactId>comum</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>porcia</groupId><artifactId>pagamento-falso</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>porcia</groupId><artifactId>comum</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
     </dependencies>
   </dependencyManagement>
