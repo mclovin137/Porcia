@@ -6,17 +6,20 @@ import java.util.List;
 import java.util.Optional;
 import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
-import porcia.comum.Outbox;
+import porcia.comum.evento.builder.EventoBuilder;
+import porcia.comum.evento.dao.OutboxDAO;
 
 /** Dono do produto e do preço. Toda mudança que interessa a pedidos sai pela outbox, na mesma transação. */
 @ApplicationScoped
 class Produtos {
 
     private final Banco banco;
-    private final Outbox outbox;
+    private final EventoBuilder eventos;
+    private final OutboxDAO outbox;
 
-    Produtos(Banco banco, Outbox outbox) {
+    Produtos(Banco banco, EventoBuilder eventos, OutboxDAO outbox) {
         this.banco = banco;
+        this.eventos = eventos;
         this.outbox = outbox;
     }
 
@@ -60,7 +63,7 @@ class Produtos {
 
     private Produto avisar(Optional<Produto> mudado) {
         Produto p = mudado.orElseThrow(() -> ErroNegocio.naoEncontrado("Produto"));
-        outbox.gravar(p.evento());
+        outbox.gravar(eventos.montar(p.evento()));
         return p;
     }
 }

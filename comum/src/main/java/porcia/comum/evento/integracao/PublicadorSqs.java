@@ -1,13 +1,14 @@
-package porcia.comum;
+package porcia.comum.evento.integracao;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
+import porcia.comum.evento.dto.Evento;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.SendMessageBatchRequestEntry;
 
-public class PublicadorSqs implements Publicador {
+public class PublicadorSqs implements IPublicador {
 
     private final SqsClient sqs;
     private final ObjectMapper json;

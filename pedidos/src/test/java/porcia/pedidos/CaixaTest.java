@@ -32,9 +32,11 @@ import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import porcia.comum.Banco;
-import porcia.comum.Evento;
 import porcia.comum.Nuvem;
-import porcia.comum.Outbox;
+import porcia.comum.evento.actor.PublicarPendentesActor;
+import porcia.comum.evento.builder.EventoBuilder;
+import porcia.comum.evento.dao.OutboxDAO;
+import porcia.comum.evento.dto.Evento;
 import porcia.pagamento.Cenario;
 import porcia.pagamento.Cobrancas;
 import porcia.pagamento.Situacao;
@@ -61,7 +63,13 @@ class CaixaTest {
     @Inject
     Cobrancas cobrancas;
     @Inject
-    Outbox outbox;
+    PublicarPendentesActor publicarPendentes;
+
+    @Inject
+    OutboxDAO outbox;
+
+    @Inject
+    EventoBuilder eventos;
     @Inject
     Tratador tratador;
     @Inject
@@ -110,7 +118,7 @@ class CaixaTest {
         Pedido p = checkout.comprar(sessao, "chave-1234", compra(null)).pedido();
         conferir(Estado.CONFIRMADO, p.id(), 9, 1);
         List<Evento> eventos = new ArrayList<>();
-        assertEquals(1, outbox.publicarPendentes(eventos::addAll));
+        assertEquals(1, publicarPendentes.executar(eventos::addAll));
         tratador.tratar(eventos.get(0));
         tratador.tratar(eventos.get(0));
         assertEquals(1, caixaPostal.getMailsSentTo("ana@exemplo.test").size());
@@ -124,7 +132,7 @@ class CaixaTest {
     void recusadoDevolveOEstoqueENaoAvisa() {
         UUID id = checkout.comprar(sessao, "chave-1234", compra(Cenario.RECUSAR)).pedido().id();
         conferir(Estado.RECUSADO, id, 10, 0);
-        assertEquals(0, outbox.publicarPendentes(e -> { }));
+        assertEquals(0, publicarPendentes.executar(e -> { }));
     }
 
     @Test
@@ -185,10 +193,10 @@ class CaixaTest {
     @Test
     void quedaDepoisDeConfirmarNaoPerdeOEvento() {
         UUID id = checkout.comprar(sessao, "chave-1234", compra(null)).pedido().id();
-        assertThrows(IllegalStateException.class, () -> outbox.publicarPendentes(e -> {
+        assertThrows(IllegalStateException.class, () -> publicarPendentes.executar(e -> {
             throw new IllegalStateException("caiu enviando");
         }));
-        outbox.publicarPendentes(new PublicadorDireto(tratador));
+        publicarPendentes.executar(new PublicadorDireto(tratador));
         assertEquals(1, caixaPostal.getTotalMessagesSent());
         assertNotNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
     }
@@ -198,10 +206,10 @@ class CaixaTest {
     void quedaComAPosseDoAviso() {
         UUID id = checkout.comprar(sessao, "chave-1234", compra(null)).pedido().id();
         banco.executar("insert into aviso (pedido_id, posse_ate) values (?, now() + interval '1 minute')", id);
-        assertThrows(RuntimeException.class, () -> outbox.publicarPendentes(new PublicadorDireto(tratador)));
+        assertThrows(RuntimeException.class, () -> publicarPendentes.executar(new PublicadorDireto(tratador)));
         assertNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
         banco.executar("update aviso set posse_ate = now() - interval '1 second'");
-        outbox.publicarPendentes(new PublicadorDireto(tratador));
+        publicarPendentes.executar(new PublicadorDireto(tratador));
         assertEquals(1, caixaPostal.getTotalMessagesSent());
     }
 
@@ -229,7 +237,7 @@ class CaixaTest {
     @Test
     void pagamentoForaDoArNaoSoltaOEstoque() {
         Pagamento quebrado = new PagamentoHttp(URI.create("http://localhost:1"), json);
-        Caixa outra = new Caixa(pedidos, estoque, outbox, new Cobrador(new Tentativa(quebrado)), quebrado,
+        Caixa outra = new Caixa(pedidos, estoque, eventos, outbox, new Cobrador(new Tentativa(quebrado)), quebrado,
                 new SimpleMeterRegistry());
         UUID id = reservado(null);
         chegarAHora(true);

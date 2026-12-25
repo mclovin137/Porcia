@@ -3,7 +3,7 @@ package porcia.pedidos;
 import java.util.List;
 import java.util.UUID;
 import porcia.comum.Banco;
-import porcia.comum.eventos.ProdutoAlterado;
+import porcia.comum.evento.dto.ProdutoAlterado;
 
 /** Prepara produto, estoque e carrinho sem passar pela rede. */
 final class Loja {

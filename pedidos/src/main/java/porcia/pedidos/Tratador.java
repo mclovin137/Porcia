@@ -3,9 +3,9 @@ package porcia.pedidos;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
-import porcia.comum.Evento;
-import porcia.comum.eventos.PedidoConfirmado;
-import porcia.comum.eventos.ProdutoAlterado;
+import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.PedidoConfirmado;
+import porcia.comum.evento.dto.ProdutoAlterado;
 
 /** O que fazer com cada evento, venha ele da fila, de uma chamada HTTP ou da própria outbox. Tratar duas vezes tem o efeito de uma. */
 @ApplicationScoped

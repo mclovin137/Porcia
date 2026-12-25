@@ -1,4 +1,4 @@
-package porcia.comum.eventos;
+package porcia.comum.evento.dto;
 
 import java.util.UUID;
 

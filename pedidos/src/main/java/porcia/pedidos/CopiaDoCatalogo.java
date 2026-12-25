@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import porcia.comum.Banco;
-import porcia.comum.eventos.ProdutoAlterado;
+import porcia.comum.evento.dto.ProdutoAlterado;
 
 /** O que pedidos sabe sobre produto. Nunca consulta o catálogo: se ele cair, a venda continua. */
 @ApplicationScoped

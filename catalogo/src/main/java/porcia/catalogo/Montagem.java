@@ -6,8 +6,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import java.net.URI;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import porcia.comum.Publicador;
-import porcia.comum.PublicadorSqs;
+import porcia.comum.ErroDTO;
+import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.ProdutoAlterado;
+import porcia.comum.evento.integracao.IPublicador;
+import porcia.comum.evento.integracao.PublicadorSqs;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
@@ -18,7 +21,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.sqs.SqsClient;
 
 /** Liga cada interface à implementação escolhida em {@code porcia.fotos.origem} e {@code porcia.eventos.destino}. */
-@RegisterForReflection(targets = {porcia.comum.Evento.class, porcia.comum.eventos.ProdutoAlterado.class, porcia.comum.ErroDTO.class})
+@RegisterForReflection(targets = {Evento.class, ProdutoAlterado.class, ErroDTO.class})
 class Montagem {
 
     private static final S3Configuration POR_CAMINHO = S3Configuration.builder().pathStyleAccessEnabled(true).build();
@@ -49,7 +52,7 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    Publicador publicador(ConfiguracaoDosEventos c, ObjectMapper json) {
+    IPublicador publicador(ConfiguracaoDosEventos c, ObjectMapper json) {
         return switch (c.destino()) {
             case "sqs" -> {
                 SqsClient sqs = SqsClient.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
