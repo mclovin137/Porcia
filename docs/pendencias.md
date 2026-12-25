@@ -6,10 +6,9 @@ Atualizado em 25/12/2026.
 
 | Item | O que fazer | Libera |
 |---|---|---|
-| Merge dos PRs | Integrar na ordem numérica | Tasks concluídas |
 | Branch padrão e regras | Settings > General: trocar `main` por `dev`. Em Rules, exigir `gate-rapida` na `dev` e `gate` na `main` | Fluxo do Puck |
-| Revisão humana e do Neo | Estoque, pagamento, políticas e workflows | Promoção para `main` |
-| [Decisões](adr/README.md) 0001 a 0009 | Aceitar ou mudar. As 0002 e 0003 mudam a especificação | — |
+| Revisão humana | Estoque, pagamento, políticas e workflows | Promoção para `main` |
+| [Decisões](adr/README.md) 0001 a 0013 | Aceitar ou mudar. As 0002 e 0003 mudam a especificação | — |
 | Secret `NVD_API_KEY` | Chave gratuita em nvd.nist.gov/developers | `security-review` da CI completa |
 | Argo CD pelo `main` | Depois da primeira versão, rodar `scripts/porcia argo`. Exige os pacotes do GHCR públicos | Entrega contínua no cluster |
 | Contas do Neon, Render e Cloudflare | [publicacao.md](publicacao.md) | URL pública, que fecha a etapa 0 |
