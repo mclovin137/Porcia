@@ -18,11 +18,11 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.pedidos.Compra;
-import porcia.pedidos.Estoque;
 import porcia.pedidos.Pedido;
 import porcia.pedidos.Pedidos;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
+import porcia.pedidos.estoque.dao.EstoqueDAO;
 import porcia.pedidos.fila.actor.ExigirVezActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
 import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
@@ -38,13 +38,13 @@ public class ReservarPedidoActor {
 
     private final ICarrinhoDAO carrinhos;
     private final ProdutoCopiaDAO catalogo;
-    private final Estoque estoque;
+    private final EstoqueDAO estoque;
     private final Pedidos pedidos;
     private final ExigirVezActor exigirVez;
     private final CotarFreteActor cotarFrete;
     private final Duration validade;
 
-    ReservarPedidoActor(ICarrinhoDAO carrinhos, ProdutoCopiaDAO catalogo, Estoque estoque, Pedidos pedidos, ExigirVezActor exigirVez,
+    ReservarPedidoActor(ICarrinhoDAO carrinhos, ProdutoCopiaDAO catalogo, EstoqueDAO estoque, Pedidos pedidos, ExigirVezActor exigirVez,
                         CotarFreteActor cotarFrete, @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;

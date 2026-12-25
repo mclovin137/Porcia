@@ -42,6 +42,8 @@ import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pagamento.cobranca.dominio.Situacao;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
+import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dominio.SaldoDoEstoque;
 import porcia.pedidos.evento.actor.TratarEventoActor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
 import porcia.pedidos.medida.actor.MedirPendenciasActor;
@@ -66,7 +68,7 @@ class CaixaTest {
     @Inject
     AtualizarCopiaActor catalogo;
     @Inject
-    Estoque estoque;
+    EstoqueDAO estoque;
     @Inject
     ICarrinhoDAO carrinhos;
     @Inject
@@ -124,7 +126,7 @@ class CaixaTest {
 
     private void conferir(Estado esperado, UUID id, int disponivel, int vendido) {
         assertEquals(esperado, estado(id));
-        Estoque.Conferencia c = estoque.conferir().get(0);
+        SaldoDoEstoque c = estoque.conferir().get(0).saldo();
         assertEquals(disponivel, c.disponivel());
         assertEquals(vendido, c.vendido());
         Loja.conferir(estoque);
@@ -245,7 +247,7 @@ class CaixaTest {
             }
         }
         assertEquals(8, total);
-        assertEquals(8, estoque.conferir().get(0).vendido());
+        assertEquals(8, estoque.conferir().get(0).saldo().vendido());
         assertEquals(8, banco.buscar("select count(*) from outbox", r -> r.getInt(1)).orElseThrow());
         Loja.conferir(estoque);
     }
@@ -260,7 +262,7 @@ class CaixaTest {
         chegarAHora(true);
         assertDoesNotThrow(outra::conciliar);
         assertEquals(Estado.RESERVADO, estado(id));
-        assertEquals(1, estoque.conferir().get(0).reservado());
+        assertEquals(1, estoque.conferir().get(0).saldo().reservado());
     }
 
     @Test

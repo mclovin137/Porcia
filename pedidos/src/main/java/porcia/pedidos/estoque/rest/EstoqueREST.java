@@ -1,0 +1,54 @@
+package porcia.pedidos.estoque.rest;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
+import java.util.List;
+import java.util.Map;
+import porcia.comum.Administracao;
+import porcia.pedidos.estoque.actor.ConferirEstoqueActor;
+import porcia.pedidos.estoque.actor.ConsultarDisponibilidadeActor;
+import porcia.pedidos.estoque.actor.DefinirEstoqueActor;
+import porcia.pedidos.estoque.dto.ConferenciaDTO;
+import porcia.pedidos.estoque.dto.EstoqueInicialDTO;
+import porcia.pedidos.estoque.dto.SaldoDoEstoqueDTO;
+
+@Path("/api")
+class EstoqueREST {
+
+    private final ConsultarDisponibilidadeActor consultar;
+    private final DefinirEstoqueActor definir;
+    private final ConferirEstoqueActor conferir;
+
+    EstoqueREST(ConsultarDisponibilidadeActor consultar, DefinirEstoqueActor definir, ConferirEstoqueActor conferir) {
+        this.consultar = consultar;
+        this.definir = definir;
+        this.conferir = conferir;
+    }
+
+    /** Produto sem estoque cadastrado não aparece na resposta; a loja o mostra como esgotado. */
+    @GET
+    @Path("/disponibilidade")
+    public Map<Long, String> disponibilidade(@QueryParam("produto") @Size(min = 1, max = 50) List<Long> produtos) {
+        return consultar.executar(produtos.stream().distinct().sorted().toList());
+    }
+
+    @PUT
+    @Path("/admin/estoque/{produto}")
+    @Administracao
+    public SaldoDoEstoqueDTO definir(@PathParam("produto") long produto, @Valid @NotNull EstoqueInicialDTO corpo) {
+        return definir.executar(produto, corpo.inicial());
+    }
+
+    @GET
+    @Path("/admin/conferencia")
+    @Administracao
+    public ConferenciaDTO conferir() {
+        return conferir.executar();
+    }
+}

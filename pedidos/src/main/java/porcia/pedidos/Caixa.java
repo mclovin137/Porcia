@@ -11,6 +11,7 @@ import porcia.comum.evento.builder.EventoBuilder;
 import porcia.comum.evento.dao.OutboxDAO;
 import porcia.comum.evento.dto.PedidoConfirmado;
 import porcia.pagamento.cobranca.dominio.Situacao;
+import porcia.pedidos.estoque.dao.EstoqueDAO;
 import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
 import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
 import porcia.pedidos.pagamento.integracao.IPagamento;
@@ -23,14 +24,15 @@ public class Caixa {
     private static final int LOTE = 50;
 
     private final Pedidos pedidos;
-    private final Estoque estoque;
+    private final EstoqueDAO estoque;
     private final EventoBuilder eventos;
     private final OutboxDAO outbox;
     private final CobradorComPrazo cobrador;
     private final IPagamento pagamento;
     private final MeterRegistry metricas;
 
-    Caixa(Pedidos pedidos, Estoque estoque, EventoBuilder eventos, OutboxDAO outbox, CobradorComPrazo cobrador, IPagamento pagamento, MeterRegistry metricas) {
+    Caixa(Pedidos pedidos, EstoqueDAO estoque, EventoBuilder eventos, OutboxDAO outbox, CobradorComPrazo cobrador, IPagamento pagamento,
+          MeterRegistry metricas) {
         this.pedidos = pedidos;
         this.estoque = estoque;
         this.eventos = eventos;

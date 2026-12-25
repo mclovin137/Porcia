@@ -10,7 +10,7 @@ Segurança > desempenho > qualidade de código > tempo de desenvolvimento. Em co
 
 `inicial = disponível + reservado + vendido`, em qualquer instante. Todo teste que compra termina consultando a visão `conferencia`.
 
-1. Só `Estoque.java` escreve na tabela `estoque`, e sempre com um `UPDATE` condicional.
+1. Só `EstoqueDAO.java` escreve na tabela `estoque`, e sempre com um `UPDATE` condicional.
 2. Produtos são percorridos na ordem do id. Sem isso, dois pedidos travam um ao outro.
 3. Toda mudança de estado do pedido exige o estado anterior.
 4. Nenhuma chamada externa acontece com transação aberta. A exceção é o envio da outbox, que só segura as próprias linhas.
