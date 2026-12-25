@@ -2,7 +2,7 @@ package porcia.catalogo;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import porcia.comum.eventos.ProdutoAlterado;
+import porcia.comum.evento.dto.ProdutoAlterado;
 
 record Produto(long id, String nome, String descricao, int precoCentavos, int pesoGramas, int volumeCm3, String foto, boolean ativo, long versao) {
 

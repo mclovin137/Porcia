@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
 import porcia.comum.Nuvem;
-import porcia.comum.eventos.ProdutoAlterado;
+import porcia.comum.evento.dto.ProdutoAlterado;
 
 @QuarkusTest
 @QuarkusTestResource(value = Nuvem.class, initArgs = @ResourceArg(name = "servico", value = "pedidos"))

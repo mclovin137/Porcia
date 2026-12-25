@@ -9,11 +9,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
-import porcia.comum.Evento;
-import porcia.comum.Publicador;
+import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.integracao.IPublicador;
 
 /** Na loja pública não há fila: o catálogo entrega os eventos direto a pedidos. A outbox repete se ele estiver dormindo. */
-class PublicadorHttp implements Publicador {
+class PublicadorHttp implements IPublicador {
 
     private static final Duration PRAZO = Duration.ofSeconds(90);
 

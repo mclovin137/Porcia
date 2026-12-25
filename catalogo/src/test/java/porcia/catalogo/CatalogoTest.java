@@ -29,9 +29,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import porcia.comum.Banco;
-import porcia.comum.Evento;
 import porcia.comum.Nuvem;
-import porcia.comum.Outbox;
+import porcia.comum.evento.actor.PublicarPendentesActor;
+import porcia.comum.evento.dto.Evento;
 
 @QuarkusTest
 @QuarkusTestResource(Nuvem.class)
@@ -43,7 +43,7 @@ class CatalogoTest {
     @Inject
     Banco banco;
     @Inject
-    Outbox outbox;
+    PublicarPendentesActor publicarPendentes;
     @Inject
     Vitrine vitrine;
 
@@ -143,20 +143,20 @@ class CatalogoTest {
         given().get("/api/produtos").then().body("itens", hasSize(0));
 
         List<Evento> recebidos = new ArrayList<>();
-        assertEquals(2, outbox.publicarPendentes(recebidos::addAll));
+        assertEquals(2, publicarPendentes.executar(recebidos::addAll));
         assertTrue(recebidos.get(0).corpo().contains("\"versao\":1"));
         assertTrue(recebidos.get(1).corpo().contains("\"precoCentavos\":850") && recebidos.get(1).corpo().contains("\"ativo\":false"));
-        assertEquals(0, outbox.publicarPendentes(recebidos::addAll), "evento entregue não sai de novo");
+        assertEquals(0, publicarPendentes.executar(recebidos::addAll), "evento entregue não sai de novo");
     }
 
     @Test
     void eventoContinuaPendenteQuandoODestinoFalha() {
         cadastrar("Aveia", 700);
-        assertThrows(RuntimeException.class, () -> outbox.publicarPendentes(e -> {
+        assertThrows(RuntimeException.class, () -> publicarPendentes.executar(e -> {
             throw new IllegalStateException("fila fora do ar");
         }));
         List<Evento> recebidos = new ArrayList<>();
-        assertEquals(1, outbox.publicarPendentes(recebidos::addAll));
+        assertEquals(1, publicarPendentes.executar(recebidos::addAll));
         assertEquals("ProdutoAlterado", recebidos.get(0).tipo());
     }
 

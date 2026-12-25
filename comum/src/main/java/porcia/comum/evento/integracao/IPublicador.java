@@ -1,9 +1,10 @@
-package porcia.comum;
+package porcia.comum.evento.integracao;
 
 import java.util.List;
+import porcia.comum.evento.dto.Evento;
 
 /** Destino dos eventos: fila SQS, chamada direta ou HTTP, escolhido por configuração. */
-public interface Publicador {
+public interface IPublicador {
 
     /** Só volta sem erro se todos os eventos foram aceitos pelo destino. */
     void publicar(List<Evento> eventos);

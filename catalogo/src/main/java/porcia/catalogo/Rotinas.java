@@ -2,27 +2,30 @@ package porcia.catalogo;
 
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
-import porcia.comum.Outbox;
-import porcia.comum.Publicador;
+import porcia.comum.evento.actor.LimparEventosActor;
+import porcia.comum.evento.actor.PublicarPendentesActor;
+import porcia.comum.evento.integracao.IPublicador;
 
 @ApplicationScoped
 class Rotinas {
 
-    private final Outbox outbox;
-    private final Publicador destino;
+    private final PublicarPendentesActor publicarPendentes;
+    private final LimparEventosActor limparEventos;
+    private final IPublicador destino;
 
-    Rotinas(Outbox outbox, Publicador destino) {
-        this.outbox = outbox;
+    Rotinas(PublicarPendentesActor publicarPendentes, LimparEventosActor limparEventos, IPublicador destino) {
+        this.publicarPendentes = publicarPendentes;
+        this.limparEventos = limparEventos;
         this.destino = destino;
     }
 
     @Scheduled(every = "{porcia.eventos.intervalo}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void publicar() {
-        outbox.publicarPendentes(destino);
+        publicarPendentes.executar(destino);
     }
 
     @Scheduled(every = "6h", delayed = "5m")
     void limpar() {
-        outbox.apagarAntigos();
+        limparEventos.executar();
     }
 }

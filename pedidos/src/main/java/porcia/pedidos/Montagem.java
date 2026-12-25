@@ -9,8 +9,8 @@ import java.time.Clock;
 import java.time.Duration;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.Banco;
-import porcia.comum.Publicador;
-import porcia.comum.PublicadorSqs;
+import porcia.comum.evento.integracao.IPublicador;
+import porcia.comum.evento.integracao.PublicadorSqs;
 import porcia.pagamento.Cobrancas;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
@@ -71,7 +71,7 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    Publicador publicador(@ConfigProperty(name = "porcia.eventos.destino") String destino, @ConfigProperty(name = "porcia.eventos.fila-pedidos") String fila,
+    IPublicador publicador(@ConfigProperty(name = "porcia.eventos.destino") String destino, @ConfigProperty(name = "porcia.eventos.fila-pedidos") String fila,
                           SqsClient sqs, ObjectMapper json, Tratador tratador) {
         return switch (destino) {
             case "sqs" -> new PublicadorSqs(sqs, json, fila);

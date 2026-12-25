@@ -8,8 +8,8 @@ import jakarta.ws.rs.Path;
 import java.util.List;
 import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import porcia.comum.Evento;
 import porcia.comum.Segredo;
+import porcia.comum.evento.dto.Evento;
 
 /** Entrada dos eventos do catálogo na loja pública, onde não há fila. O Ingress local não expõe este caminho. */
 @Path("/interno/eventos")
