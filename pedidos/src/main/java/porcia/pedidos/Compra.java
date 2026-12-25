@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import porcia.pagamento.Cenario;
+import porcia.pagamento.cobranca.dominio.Cenario;
 
 /**
  * O que a pessoa envia no checkout. {@code totalCentavos} é o valor que ela viu e aceitou; os produtos vêm do carrinho da sessão.

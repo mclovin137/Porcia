@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import porcia.comum.Banco;
-import porcia.pagamento.Cenario;
+import porcia.pagamento.cobranca.dominio.Cenario;
 
 @ApplicationScoped
 class Pedidos {

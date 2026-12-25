@@ -11,7 +11,11 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.Banco;
 import porcia.comum.evento.integracao.IPublicador;
 import porcia.comum.evento.integracao.PublicadorSqs;
-import porcia.pagamento.Cobrancas;
+import porcia.pagamento.cobranca.actor.CancelarCobrancaActor;
+import porcia.pagamento.cobranca.actor.CobrarActor;
+import porcia.pedidos.pagamento.integracao.IPagamento;
+import porcia.pedidos.pagamento.integracao.PagamentoEmbutido;
+import porcia.pedidos.pagamento.integracao.PagamentoHttp;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
@@ -60,11 +64,11 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    Pagamento pagamento(@ConfigProperty(name = "porcia.pagamento.onde") String onde, @ConfigProperty(name = "porcia.pagamento.url") URI url,
-                        Cobrancas cobrancas, ObjectMapper json) {
+    IPagamento pagamento(@ConfigProperty(name = "porcia.pagamento.onde") String onde, @ConfigProperty(name = "porcia.pagamento.url") URI url,
+                        CobrarActor cobrar, CancelarCobrancaActor cancelar, ObjectMapper json) {
         return switch (onde) {
             case "http" -> new PagamentoHttp(url, json);
-            case "embutido" -> new PagamentoEmbutido(cobrancas);
+            case "embutido" -> new PagamentoEmbutido(cobrar, cancelar);
             default -> throw new IllegalArgumentException("porcia.pagamento.onde desconhecido: " + onde);
         };
     }

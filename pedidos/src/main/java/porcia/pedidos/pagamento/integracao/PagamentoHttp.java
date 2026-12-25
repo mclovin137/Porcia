@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.pagamento.integracao;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,10 +11,11 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import porcia.pagamento.Cenario;
-import porcia.pagamento.Situacao;
+import porcia.pagamento.cobranca.dominio.Cenario;
+import porcia.pagamento.cobranca.dominio.Situacao;
+import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
 
-class PagamentoHttp implements Pagamento {
+public class PagamentoHttp implements IPagamento {
 
     private static final Duration PRAZO = Duration.ofSeconds(2);
 
@@ -22,7 +23,7 @@ class PagamentoHttp implements Pagamento {
     private final URI url;
     private final ObjectMapper json;
 
-    PagamentoHttp(URI url, ObjectMapper json) {
+    public PagamentoHttp(URI url, ObjectMapper json) {
         this.url = url;
         this.json = json;
     }
@@ -40,23 +41,23 @@ class PagamentoHttp implements Pagamento {
         return enviar("/cobrancas/" + pedido + "/cancelamento", Map.of());
     }
 
-    /** Qualquer coisa diferente de uma resposta clara vira {@link Pagamento.SemResposta}. */
+    /** Qualquer coisa diferente de uma resposta clara vira {@link PagamentoSemResposta}. */
     private Situacao enviar(String caminho, Map<String, Object> corpo) {
         try {
             HttpRequest pedido = HttpRequest.newBuilder(url.resolve(caminho)).timeout(PRAZO).header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corpo))).build();
             HttpResponse<String> resposta = cliente.send(pedido, HttpResponse.BodyHandlers.ofString());
             if (resposta.statusCode() != 200) {
-                throw new SemResposta("pagamento respondeu " + resposta.statusCode(), null);
+                throw new PagamentoSemResposta("pagamento respondeu " + resposta.statusCode(), null);
             }
             return Situacao.valueOf(json.readTree(resposta.body()).path("situacao").asText());
         } catch (JsonProcessingException | IllegalArgumentException e) {
-            throw new SemResposta("resposta ilegível do pagamento", e);
+            throw new PagamentoSemResposta("resposta ilegível do pagamento", e);
         } catch (IOException e) {
-            throw new SemResposta("pagamento fora do ar", e);
+            throw new PagamentoSemResposta("pagamento fora do ar", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SemResposta("prazo do pagamento vencido", e);
+            throw new PagamentoSemResposta("prazo do pagamento vencido", e);
         }
     }
 }

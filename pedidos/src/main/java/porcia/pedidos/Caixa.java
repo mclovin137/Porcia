@@ -10,7 +10,10 @@ import org.jboss.logging.Logger;
 import porcia.comum.evento.builder.EventoBuilder;
 import porcia.comum.evento.dao.OutboxDAO;
 import porcia.comum.evento.dto.PedidoConfirmado;
-import porcia.pagamento.Situacao;
+import porcia.pagamento.cobranca.dominio.Situacao;
+import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
+import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
+import porcia.pedidos.pagamento.integracao.IPagamento;
 
 /** Leva o pedido reservado até um estado final. Nenhuma chamada ao pagamento acontece com transação aberta. */
 @ApplicationScoped
@@ -23,11 +26,11 @@ class Caixa {
     private final Estoque estoque;
     private final EventoBuilder eventos;
     private final OutboxDAO outbox;
-    private final Cobrador cobrador;
-    private final Pagamento pagamento;
+    private final CobradorComPrazo cobrador;
+    private final IPagamento pagamento;
     private final MeterRegistry metricas;
 
-    Caixa(Pedidos pedidos, Estoque estoque, EventoBuilder eventos, OutboxDAO outbox, Cobrador cobrador, Pagamento pagamento, MeterRegistry metricas) {
+    Caixa(Pedidos pedidos, Estoque estoque, EventoBuilder eventos, OutboxDAO outbox, CobradorComPrazo cobrador, IPagamento pagamento, MeterRegistry metricas) {
         this.pedidos = pedidos;
         this.estoque = estoque;
         this.eventos = eventos;
@@ -41,7 +44,7 @@ class Caixa {
     void cobrar(Pedidos.EmAberto p) {
         try {
             concluir(p.id(), cobrador.cobrar(p.id(), p.totalCentavos(), p.cenario()));
-        } catch (Pagamento.SemResposta | FaultToleranceException e) {
+        } catch (PagamentoSemResposta | FaultToleranceException e) {
             REGISTRO.infof("pedido %s em análise: %s", p.id(), e.getMessage());
             pedidos.analisar(p.id());
         }
@@ -53,7 +56,7 @@ class Caixa {
         for (Pedidos.EmAberto p : lote) {
             try {
                 conciliar(p);
-            } catch (Pagamento.SemResposta e) {
+            } catch (PagamentoSemResposta e) {
                 REGISTRO.warnf("pedido %s continua sem resposta do pagamento", p.id());
             }
         }
