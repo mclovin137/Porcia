@@ -30,6 +30,8 @@ import porcia.pedidos.frete.dominio.Frete;
 import porcia.pedidos.frete.integracao.ITransporte;
 import porcia.pedidos.frete.integracao.TransportePorTabela;
 import porcia.pedidos.pedido.actor.ComprarActor;
+import porcia.pedidos.pedido.dto.CompraDTO;
+import porcia.pedidos.pedido.dto.PedidoDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** Etapa 7: fila de entrada e frete pelo Ariel, os dois ligados. */
@@ -73,8 +75,8 @@ class ExtensoesTest {
         banco.executar("update fila_ritmo set liberados = (select last_value from fila_numero) + ?, medido_em = now() + interval '1 hour'", vagas);
     }
 
-    private static Compra para(String uf, long total) {
-        return new Compra("ana@exemplo.test", total, null, uf);
+    private static CompraDTO para(String uf, long total) {
+        return new CompraDTO("ana@exemplo.test", total, null, uf);
     }
 
     @Test
@@ -84,7 +86,7 @@ class ExtensoesTest {
         assertEquals(new Frete(1800, 4, "Rota Sul"), fretes.executar(sessao, "MG", carrinhos.ler(sessao)));
         ariel("/_estado?fora=true");
         assertEquals("TOTAL_MUDOU", assertThrows(ErroNegocio.class, () -> comprar.executar(sessao, "chave-1234", para("MG", 2000))).codigo());
-        Pedido p = comprar.executar(sessao, "chave-1234", para("MG", 3800)).pedido();
+        PedidoDTO p = comprar.executar(sessao, "chave-1234", para("MG", 3800)).pedido();
         assertEquals(1800, p.freteCentavos());
         assertEquals(3800, p.totalCentavos());
         assertEquals(1, Integer.parseInt(ariel("/_cotacoes")) - antes, "a compra usou a cotação guardada");

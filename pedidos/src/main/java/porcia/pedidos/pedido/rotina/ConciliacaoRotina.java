@@ -2,20 +2,20 @@ package porcia.pedidos.pedido.rotina;
 
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
-import porcia.pedidos.Caixa;
+import porcia.pedidos.pedido.actor.ConciliarPedidosActor;
 
 /** Pode rodar em várias réplicas ao mesmo tempo: cada pedido tem um dono só por vez. */
 @ApplicationScoped
 class ConciliacaoRotina {
 
-    private final Caixa caixa;
+    private final ConciliarPedidosActor conciliar;
 
-    ConciliacaoRotina(Caixa caixa) {
-        this.caixa = caixa;
+    ConciliacaoRotina(ConciliarPedidosActor conciliar) {
+        this.conciliar = conciliar;
     }
 
     @Scheduled(every = "{porcia.reserva.intervalo}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void conciliar() {
-        caixa.conciliar();
+        conciliar.executar();
     }
 }

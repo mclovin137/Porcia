@@ -1,50 +1,63 @@
 package porcia.pedidos.pedido.actor;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import java.util.List;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
-import porcia.pedidos.Caixa;
-import porcia.pedidos.Compra;
-import porcia.pedidos.Pedido;
-import porcia.pedidos.Pedidos;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.fila.actor.UsarVezActor;
+import porcia.pedidos.pedido.builder.PedidoBuilder;
+import porcia.pedidos.pedido.dominio.DadosDaCompra;
+import porcia.pedidos.pedido.dominio.Pedido;
+import porcia.pedidos.pedido.dominio.PedidoEmAberto;
+import porcia.pedidos.pedido.dto.CompraDTO;
+import porcia.pedidos.pedido.dto.PedidoDTO;
 
 /** Primeiro reserva o estoque, depois cobra. */
 @ApplicationScoped
 public class ComprarActor {
 
+    /** {@code novo} é falso quando a chave já tinha um pedido. */
+    public record Resultado(PedidoDTO pedido, boolean novo) {
+    }
+
     private static final Logger REGISTRO = Logger.getLogger(ComprarActor.class);
 
     private final ReservarPedidoActor reservar;
     private final UsarVezActor usarVez;
+    private final CobrarPedidoActor cobrar;
+    private final ConsultarPedidoActor consultar;
     private final ICarrinhoDAO carrinhos;
-    private final Pedidos pedidos;
-    private final Caixa caixa;
+    private final PedidoBuilder builder;
+    private final boolean simulacao;
 
-    ComprarActor(ReservarPedidoActor reservar, UsarVezActor usarVez, ICarrinhoDAO carrinhos, Pedidos pedidos, Caixa caixa) {
+    ComprarActor(ReservarPedidoActor reservar, UsarVezActor usarVez, CobrarPedidoActor cobrar, ConsultarPedidoActor consultar, ICarrinhoDAO carrinhos,
+                 PedidoBuilder builder, @ConfigProperty(name = "porcia.pagamento.simulacao") boolean simulacao) {
         this.reservar = reservar;
         this.usarVez = usarVez;
+        this.cobrar = cobrar;
+        this.consultar = consultar;
         this.carrinhos = carrinhos;
-        this.pedidos = pedidos;
-        this.caixa = caixa;
+        this.builder = builder;
+        this.simulacao = simulacao;
     }
 
-    public ReservarPedidoActor.Resultado executar(String sessao, String chave, Compra compra) {
-        ReservarPedidoActor.Resultado r = reservar.executar(sessao, chave, compra);
-        if (!r.novo()) {
-            return r;
+    public Resultado executar(String sessao, String chave, CompraDTO compra) {
+        DadosDaCompra dados = builder.dados(compra, simulacao);
+        ReservarPedidoActor.Reserva reserva = reservar.executar(sessao, chave, dados);
+        Pedido pedido = reserva.pedido();
+        if (!reserva.novo()) {
+            return new Resultado(builder.resposta(pedido), false);
         }
         usarVez.executar(sessao);
-        esvaziar(sessao, r.pedido().itens());
-        caixa.cobrar(new Pedidos.EmAberto(r.pedido().id(), r.pedido().totalCentavos(), compra.cenario(), false));
-        return new ReservarPedidoActor.Resultado(pedidos.daSessao(r.pedido().id(), sessao).orElseThrow(), true);
+        esvaziar(sessao, pedido);
+        cobrar.executar(new PedidoEmAberto(pedido.id(), pedido.totalCentavos(), dados.cenario(), false));
+        return new Resultado(consultar.executar(sessao, pedido.id()), true);
     }
 
     /** O pedido já existe: se a limpeza falhar, sobra só um carrinho cheio, que não vale repetir a compra. */
-    private void esvaziar(String sessao, List<Pedido.Item> itens) {
+    private void esvaziar(String sessao, Pedido pedido) {
         try {
-            carrinhos.remover(sessao, itens.stream().map(Pedido.Item::produtoId).toList());
+            carrinhos.remover(sessao, pedido.itens().stream().map(Pedido.Item::produtoId).toList());
         } catch (RuntimeException e) {
             REGISTRO.warnf("carrinho não esvaziado: %s", e.getMessage());
         }

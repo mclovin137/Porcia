@@ -36,6 +36,9 @@ import porcia.pedidos.estoque.dominio.ConferenciaDoEstoque;
 import porcia.pedidos.estoque.dominio.SaldoDoEstoque;
 import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
+import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dominio.EstadoDoPedido;
+import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 import porcia.pedidos.sessao.rest.PortaDaSessao;
 import porcia.pedidos.sessao.rest.Sessao;
@@ -61,7 +64,7 @@ class CheckoutTest {
     @Inject
     ReservarPedidoActor reservar;
     @Inject
-    Pedidos pedidos;
+    PedidoDAO pedidos;
 
     @BeforeEach
     void abrir() {
@@ -117,10 +120,10 @@ class CheckoutTest {
     @Test
     void vinteChamadasComAMesmaChaveDevolvemUmPedido() throws Exception {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 2, Loja.PRECO_CAFE);
-        List<Future<ReservarPedidoActor.Resultado>> resultados = juntos(20, i -> () -> comprar.executar(sessao, CHAVE, Loja.compra(4000)));
+        List<Future<ComprarActor.Resultado>> resultados = juntos(20, i -> () -> comprar.executar(sessao, CHAVE, Loja.compra(4000)));
         Set<UUID> ids = new HashSet<>();
         int novos = 0;
-        for (Future<ReservarPedidoActor.Resultado> r : resultados) {
+        for (Future<ComprarActor.Resultado> r : resultados) {
             ids.add(r.get().pedido().id());
             novos += r.get().novo() ? 1 : 0;
         }
@@ -134,7 +137,7 @@ class CheckoutTest {
     void mesmaChaveComOutroConteudoEhRecusada() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         comprar.executar(sessao, CHAVE, Loja.compra(Loja.PRECO_CAFE));
-        ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(sessao, CHAVE, new Compra("outra@exemplo.test", Loja.PRECO_CAFE, null, null)));
+        ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(sessao, CHAVE, new CompraDTO("outra@exemplo.test", Loja.PRECO_CAFE, null, null)));
         assertEquals("CHAVE_REUTILIZADA", e.codigo());
     }
 
@@ -144,7 +147,7 @@ class CheckoutTest {
         String bia = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         UUID daAna = comprar.executar(ana, CHAVE, Loja.compra(Loja.PRECO_CAFE)).pedido().id();
         assertFalse(daAna.equals(comprar.executar(bia, CHAVE, Loja.compra(Loja.PRECO_CAFE)).pedido().id()));
-        assertTrue(pedidos.daSessao(daAna, bia).isEmpty(), "o pedido da Ana não existe para a Bia");
+        assertTrue(pedidos.buscarDaSessao(daAna, bia).isEmpty(), "o pedido da Ana não existe para a Bia");
     }
 
     /** Falta um dos produtos: nada fica reservado, o carrinho continua e a mesma chave pode tentar de novo. */
@@ -184,9 +187,9 @@ class CheckoutTest {
     @Test
     void mudancasDeEstadoSimultaneasValemUmaVez() throws Exception {
         for (int i = 0; i < 30; i++) {
-            UUID id = reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), CHAVE, Loja.compra(Loja.PRECO_CAFE)).pedido().id();
+            UUID id = reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), CHAVE, Loja.dados(Loja.compra(Loja.PRECO_CAFE))).pedido().id();
             AtomicInteger valeram = new AtomicInteger();
-            juntos(2, n -> () -> pedidos.mudar(id, n == 0 ? Estado.CONFIRMADO : Estado.EXPIRADO, Estado.RESERVADO) && valeram.incrementAndGet() > 0);
+            juntos(2, n -> () -> pedidos.mudar(id, n == 0 ? EstadoDoPedido.CONFIRMADO : EstadoDoPedido.EXPIRADO, EstadoDoPedido.RESERVADO) && valeram.incrementAndGet() > 0);
             assertEquals(1, valeram.get());
         }
     }
@@ -199,7 +202,7 @@ class CheckoutTest {
 
     @Test
     void estoqueSoDiminuiAteOQueJaSaiu() {
-        reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 5, Loja.PRECO_CAFE), CHAVE, Loja.compra(10_000));
+        reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 5, Loja.PRECO_CAFE), CHAVE, Loja.dados(Loja.compra(10_000)));
         assertEquals(new SaldoDoEstoque(Loja.CAFE, 5, 0, 5, 0), estoque.definirInicial(Loja.CAFE, 5).orElseThrow());
         assertEquals("ESTOQUE_JA_SAIU", assertThrows(ErroNegocio.class, () -> definirEstoque.executar(Loja.CAFE, 4)).codigo());
     }

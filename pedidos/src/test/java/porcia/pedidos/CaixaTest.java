@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.ResourceArg;
@@ -48,12 +47,19 @@ import porcia.pedidos.evento.actor.TratarEventoActor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
 import porcia.pedidos.medida.actor.MedirPendenciasActor;
 import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
-import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
 import porcia.pedidos.pagamento.integracao.IPagamento;
 import porcia.pedidos.pagamento.integracao.PagamentoHttp;
-import porcia.pedidos.pagamento.integracao.TentativaDeCobranca;
+import porcia.pedidos.pedido.actor.CobrarPedidoActor;
 import porcia.pedidos.pedido.actor.ComprarActor;
+import porcia.pedidos.pedido.actor.ConciliarPedidosActor;
+import porcia.pedidos.pedido.actor.ConcluirPedidoActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
+import porcia.pedidos.pedido.builder.PedidoBuilder;
+import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dominio.EstadoDoPedido;
+import porcia.pedidos.pedido.dominio.PedidoEmAberto;
+import porcia.pedidos.pedido.dto.CompraDTO;
+import porcia.pedidos.pedido.dto.PedidoDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 import porcia.pedidos.sessao.rest.PortaDaSessao;
 import porcia.pedidos.sessao.rest.Sessao;
@@ -76,9 +82,15 @@ class CaixaTest {
     @Inject
     ReservarPedidoActor reservar;
     @Inject
-    Caixa caixa;
+    ConciliarPedidosActor conciliar;
     @Inject
-    Pedidos pedidos;
+    CobrarPedidoActor cobrarPedido;
+    @Inject
+    ConcluirPedidoActor concluir;
+    @Inject
+    PedidoBuilder builder;
+    @Inject
+    PedidoDAO pedidos;
     @Inject
     CobrarActor cobrar;
     @Inject
@@ -107,24 +119,24 @@ class CaixaTest {
         sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
     }
 
-    private static Compra compra(Cenario cenario) {
-        return new Compra("ana@exemplo.test", Loja.PRECO_CAFE, cenario, null);
+    private static CompraDTO compra(Cenario cenario) {
+        return new CompraDTO("ana@exemplo.test", Loja.PRECO_CAFE, cenario, null);
     }
 
     /** Pedido reservado por um processo que caiu antes de cobrar. */
     private UUID reservado(Cenario cenario) {
-        return reservar.executar(sessao, "chave-da-queda", compra(cenario)).pedido().id();
+        return reservar.executar(sessao, "chave-da-queda", builder.dados(compra(cenario), true)).pedido().id();
     }
 
     private void chegarAHora(boolean vencer) {
         banco.executar("update pedido set proxima_consulta = now()" + (vencer ? ", validade = now()" : ""));
     }
 
-    private Estado estado(UUID id) {
-        return pedidos.daSessao(id, sessao).orElseThrow().estado();
+    private EstadoDoPedido estado(UUID id) {
+        return pedidos.buscarDaSessao(id, sessao).orElseThrow().estado();
     }
 
-    private void conferir(Estado esperado, UUID id, int disponivel, int vendido) {
+    private void conferir(EstadoDoPedido esperado, UUID id, int disponivel, int vendido) {
         assertEquals(esperado, estado(id));
         SaldoDoEstoque c = estoque.conferir().get(0).saldo();
         assertEquals(disponivel, c.disponivel());
@@ -134,8 +146,8 @@ class CaixaTest {
 
     @Test
     void aprovadoConfirmaVendeEEnviaUmEmailMesmoComEventoRepetido() {
-        Pedido p = comprar.executar(sessao, "chave-1234", compra(null)).pedido();
-        conferir(Estado.CONFIRMADO, p.id(), 9, 1);
+        PedidoDTO p = comprar.executar(sessao, "chave-1234", compra(null)).pedido();
+        conferir(EstadoDoPedido.CONFIRMADO, p.id(), 9, 1);
         List<Evento> eventos = new ArrayList<>();
         assertEquals(1, publicarPendentes.executar(eventos::addAll));
         tratar.executar(eventos.get(0));
@@ -144,13 +156,13 @@ class CaixaTest {
         var mensagem = caixaPostal.getMailsSentTo("ana@exemplo.test").get(0);
         assertTrue(mensagem.getText().contains("1 x Café, R$ 20,00"), mensagem.getText());
         assertEquals(List.of("<" + p.id() + "@porcia.local>"), mensagem.getHeaders().get("Message-ID"));
-        assertNotNull(pedidos.daSessao(p.id(), sessao).orElseThrow().avisadoEm());
+        assertNotNull(pedidos.buscarDaSessao(p.id(), sessao).orElseThrow().avisadoEm());
     }
 
     @Test
     void recusadoDevolveOEstoqueENaoAvisa() {
         UUID id = comprar.executar(sessao, "chave-1234", compra(Cenario.RECUSAR)).pedido().id();
-        conferir(Estado.RECUSADO, id, 10, 0);
+        conferir(EstadoDoPedido.RECUSADO, id, 10, 0);
         assertEquals(0, publicarPendentes.executar(e -> { }));
     }
 
@@ -164,18 +176,18 @@ class CaixaTest {
                 .body(Map.of("email", "ana@exemplo.test", "totalCentavos", Loja.PRECO_CAFE, "cenario", "DEMORAR")).post("/api/pedidos").then()
                 .statusCode(201).time(lessThan(2000L)).body("estado", equalTo("EM_ANALISE")).extract().path("id");
         sessao = s.id();
-        assertEquals(0, caixa.conciliar(), "ainda não é hora de perguntar de novo");
+        assertEquals(0, conciliar.executar(), "ainda não é hora de perguntar de novo");
         chegarAHora(false);
-        assertEquals(1, caixa.conciliar());
-        conferir(Estado.CONFIRMADO, UUID.fromString(id), 9, 1);
+        assertEquals(1, conciliar.executar());
+        conferir(EstadoDoPedido.CONFIRMADO, UUID.fromString(id), 9, 1);
     }
 
     @Test
     void quedaAntesDeCobrar() {
         UUID id = reservado(null);
         chegarAHora(false);
-        caixa.conciliar();
-        conferir(Estado.CONFIRMADO, id, 9, 1);
+        conciliar.executar();
+        conferir(EstadoDoPedido.CONFIRMADO, id, 9, 1);
     }
 
     @Test
@@ -183,8 +195,8 @@ class CaixaTest {
         UUID id = reservado(null);
         cobrar.executar(id, Loja.PRECO_CAFE, null);
         chegarAHora(false);
-        caixa.conciliar();
-        conferir(Estado.CONFIRMADO, id, 9, 1);
+        conciliar.executar();
+        conferir(EstadoDoPedido.CONFIRMADO, id, 9, 1);
         assertEquals(1, banco.buscar("select count(*) from cobranca", r -> r.getInt(1)).orElseThrow(), "uma cobrança só");
     }
 
@@ -194,19 +206,19 @@ class CaixaTest {
         UUID id = reservado(null);
         cobrar.executar(id, Loja.PRECO_CAFE, null);
         chegarAHora(true);
-        caixa.conciliar();
-        conferir(Estado.CONFIRMADO, id, 9, 1);
+        conciliar.executar();
+        conferir(EstadoDoPedido.CONFIRMADO, id, 9, 1);
     }
 
     @Test
     void vencidoSemCobrancaDevolveEBloqueiaCobrancaAtrasada() {
         UUID id = reservado(null);
         chegarAHora(true);
-        caixa.conciliar();
-        conferir(Estado.EXPIRADO, id, 10, 0);
+        conciliar.executar();
+        conferir(EstadoDoPedido.EXPIRADO, id, 10, 0);
         assertEquals(Situacao.CANCELADA, cobrar.executar(id, Loja.PRECO_CAFE, null), "a chamada atrasada não pode aprovar um pedido expirado");
-        caixa.cobrar(new Pedidos.EmAberto(id, Loja.PRECO_CAFE, null, false));
-        conferir(Estado.EXPIRADO, id, 10, 0);
+        cobrarPedido.executar(new PedidoEmAberto(id, Loja.PRECO_CAFE, null, false));
+        conferir(EstadoDoPedido.EXPIRADO, id, 10, 0);
     }
 
     @Test
@@ -217,7 +229,7 @@ class CaixaTest {
         }));
         publicarPendentes.executar(new PublicadorDireto(tratar::executar));
         assertEquals(1, caixaPostal.getTotalMessagesSent());
-        assertNotNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
+        assertNotNull(pedidos.buscarDaSessao(id, sessao).orElseThrow().avisadoEm());
     }
 
     /** Quem tomou posse do aviso caiu: por um minuto ninguém mexe; depois outro processo envia. */
@@ -226,7 +238,7 @@ class CaixaTest {
         UUID id = comprar.executar(sessao, "chave-1234", compra(null)).pedido().id();
         banco.executar("insert into aviso (pedido_id, posse_ate) values (?, now() + interval '1 minute')", id);
         assertThrows(RuntimeException.class, () -> publicarPendentes.executar(new PublicadorDireto(tratar::executar)));
-        assertNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
+        assertNull(pedidos.buscarDaSessao(id, sessao).orElseThrow().avisadoEm());
         banco.executar("update aviso set posse_ate = now() - interval '1 second'");
         publicarPendentes.executar(new PublicadorDireto(tratar::executar));
         assertEquals(1, caixaPostal.getTotalMessagesSent());
@@ -236,12 +248,12 @@ class CaixaTest {
     @Test
     void replicasNaoDisputamOMesmoPedido() throws Exception {
         for (int i = 0; i < 8; i++) {
-            reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-" + i + "-abcd", compra(null));
+            reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-" + i + "-abcd", Loja.dados(compra(null)));
         }
         chegarAHora(false);
         int total = 0;
         try (var linhas = Executors.newFixedThreadPool(4)) {
-            List<Callable<Integer>> replicas = Collections.nCopies(4, caixa::conciliar);
+            List<Callable<Integer>> replicas = Collections.nCopies(4, conciliar::executar);
             for (var f : linhas.invokeAll(replicas)) {
                 total += f.get();
             }
@@ -256,12 +268,11 @@ class CaixaTest {
     @Test
     void pagamentoForaDoArNaoSoltaOEstoque() {
         IPagamento quebrado = new PagamentoHttp(URI.create("http://localhost:1"), json);
-        Caixa outra = new Caixa(pedidos, estoque, eventos, outbox, new CobradorComPrazo(new TentativaDeCobranca(quebrado)), quebrado,
-                new SimpleMeterRegistry());
+        ConciliarPedidosActor outra = new ConciliarPedidosActor(pedidos, quebrado, concluir);
         UUID id = reservado(null);
         chegarAHora(true);
-        assertDoesNotThrow(outra::conciliar);
-        assertEquals(Estado.RESERVADO, estado(id));
+        assertDoesNotThrow(outra::executar);
+        assertEquals(EstadoDoPedido.RESERVADO, estado(id));
         assertEquals(1, estoque.conferir().get(0).saldo().reservado());
     }
 
