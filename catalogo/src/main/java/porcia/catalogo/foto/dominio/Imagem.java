@@ -1,4 +1,4 @@
-package porcia.catalogo;
+package porcia.catalogo.foto.dominio;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -7,11 +7,11 @@ import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 
 /** O tipo sai dos primeiros bytes do arquivo, nunca do que o pedido declara. SVG fica de fora porque pode carregar script. */
-record Imagem(String tipo, String extensao) {
+public record Imagem(String tipo, String extensao) {
 
-    static final int MAXIMO = 2 * 1024 * 1024;
+    public static final int MAXIMO = 2 * 1024 * 1024;
 
-    static Imagem reconhecer(byte[] b) {
+    public static Imagem reconhecer(byte[] b) {
         if (b.length > MAXIMO) {
             throw new ErroNegocio(MotivoDaRecusa.GRANDE_DEMAIS, "FOTO_GRANDE", "A foto pode ter até 2 MB");
         }
@@ -28,7 +28,7 @@ record Imagem(String tipo, String extensao) {
     }
 
     /** A chave muda com o conteúdo: trocar a foto nunca reaproveita um endereço em cache. */
-    String chave(long produtoId, byte[] conteudo) {
+    public String chave(long produtoId, byte[] conteudo) {
         try {
             String resumo = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(conteudo), 0, 12);
             return "produtos/" + produtoId + "/" + resumo + "." + extensao;

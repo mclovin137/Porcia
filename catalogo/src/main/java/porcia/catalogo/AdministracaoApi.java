@@ -7,6 +7,8 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import org.jboss.resteasy.reactive.ResponseStatus;
+import porcia.catalogo.foto.dominio.Imagem;
+import porcia.catalogo.foto.integracao.IArmazemDeFotos;
 import porcia.comum.Administracao;
 import porcia.comum.ErroNegocio;
 
@@ -15,10 +17,10 @@ import porcia.comum.ErroNegocio;
 class AdministracaoApi {
 
     private final Produtos produtos;
-    private final Fotos fotos;
+    private final IArmazemDeFotos fotos;
     private final Vitrine vitrine;
 
-    AdministracaoApi(Produtos produtos, Fotos fotos, Vitrine vitrine) {
+    AdministracaoApi(Produtos produtos, IArmazemDeFotos fotos, Vitrine vitrine) {
         this.produtos = produtos;
         this.fotos = fotos;
         this.vitrine = vitrine;

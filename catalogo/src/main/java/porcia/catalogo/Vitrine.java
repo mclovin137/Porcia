@@ -8,6 +8,8 @@ import jakarta.enterprise.event.Observes;
 import java.time.Duration;
 import java.util.List;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import porcia.catalogo.configuracao.ConfiguracaoDasFotos;
+import porcia.catalogo.foto.integracao.IArmazemDeFotos;
 
 /** Páginas da loja prontas para enviar, com o endereço das fotos já assinado. */
 @ApplicationScoped
@@ -22,12 +24,12 @@ class Vitrine {
     }
 
     private final Produtos produtos;
-    private final Fotos fotos;
+    private final IArmazemDeFotos fotos;
     private final ConfiguracaoDasFotos configuracao;
     private final Duration cache;
     private final Duration cacheNavegador;
 
-    Vitrine(Produtos produtos, Fotos fotos, ConfiguracaoDasFotos configuracao, @ConfigProperty(name = "porcia.vitrine.cache") Duration cache,
+    Vitrine(Produtos produtos, IArmazemDeFotos fotos, ConfiguracaoDasFotos configuracao, @ConfigProperty(name = "porcia.vitrine.cache") Duration cache,
             @ConfigProperty(name = "porcia.vitrine.cache-navegador") Duration cacheNavegador) {
         this.produtos = produtos;
         this.fotos = fotos;

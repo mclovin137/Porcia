@@ -1,11 +1,11 @@
-package porcia.catalogo;
+package porcia.catalogo.configuracao;
 
 import io.smallrye.config.ConfigMapping;
 import java.net.URI;
 import java.time.Duration;
 
 @ConfigMapping(prefix = "porcia.fotos")
-interface ConfiguracaoDasFotos {
+public interface ConfiguracaoDasFotos {
     String origem();
 
     String balde();

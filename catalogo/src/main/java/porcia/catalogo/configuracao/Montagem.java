@@ -1,4 +1,4 @@
-package porcia.catalogo;
+package porcia.catalogo.configuracao;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.annotations.RegisterForReflection;
@@ -6,6 +6,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import java.net.URI;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import porcia.catalogo.evento.integracao.PublicadorHttp;
+import porcia.catalogo.foto.integracao.ArmazemDeFotosEstaticas;
+import porcia.catalogo.foto.integracao.ArmazemDeFotosS3;
+import porcia.catalogo.foto.integracao.IArmazemDeFotos;
 import porcia.comum.ErroDTO;
 import porcia.comum.evento.dto.Evento;
 import porcia.comum.evento.dto.ProdutoAlterado;
@@ -37,15 +41,15 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    Fotos fotos(ConfiguracaoDasFotos c) {
+    IArmazemDeFotos fotos(ConfiguracaoDasFotos c) {
         return switch (c.origem()) {
-            case "s3" -> new FotosNoS3(
+            case "s3" -> new ArmazemDeFotosS3(
                     S3Client.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
                             .serviceConfiguration(POR_CAMINHO).httpClientBuilder(UrlConnectionHttpClient.builder()).build(),
                     S3Presigner.builder().endpointOverride(c.enderecoPublico()).region(regiao).credentialsProvider(credenciais)
                             .serviceConfiguration(POR_CAMINHO).build(),
                     c.balde(), c.validade());
-            case "estaticas" -> new FotosEstaticas(c.prefixoEstatico());
+            case "estaticas" -> new ArmazemDeFotosEstaticas(c.prefixoEstatico());
             default -> throw new IllegalArgumentException("porcia.fotos.origem desconhecida: " + c.origem());
         };
     }

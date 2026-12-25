@@ -1,18 +1,18 @@
-package porcia.catalogo;
+package porcia.catalogo.foto.integracao;
 
 import java.time.Duration;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
-class FotosNoS3 implements Fotos {
+public class ArmazemDeFotosS3 implements IArmazemDeFotos {
 
     private final S3Client s3;
     private final S3Presigner assinador;
     private final String balde;
     private final Duration validade;
 
-    FotosNoS3(S3Client s3, S3Presigner assinador, String balde, Duration validade) {
+    public ArmazemDeFotosS3(S3Client s3, S3Presigner assinador, String balde, Duration validade) {
         this.s3 = s3;
         this.assinador = assinador;
         this.balde = balde;
