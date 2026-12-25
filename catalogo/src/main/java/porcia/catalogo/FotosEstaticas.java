@@ -1,8 +1,6 @@
 package porcia.catalogo;
 
-import porcia.comum.ErroNegocio;
-
-/** Na loja pública as fotos são publicadas junto com a página; o endereço não vence e não há envio pela API. */
+/** Na loja pública as fotos são publicadas junto com a página, com o resumo do conteúdo como nome. O endereço não vence. */
 class FotosEstaticas implements Fotos {
 
     private final String prefixo;
@@ -11,13 +9,14 @@ class FotosEstaticas implements Fotos {
         this.prefixo = prefixo;
     }
 
+    /** Nada a guardar aqui: {@code loja/montar.sh} publica o mesmo arquivo com o mesmo nome. */
     @Override
     public void guardar(String chave, byte[] imagem, String tipo) {
-        throw new ErroNegocio(501, "FOTO_ESTATICA", "Neste ambiente as fotos são publicadas junto com a página");
+        // a foto já está publicada, ou será na próxima publicação da página
     }
 
     @Override
     public String endereco(String chave) {
-        return prefixo + chave;
+        return prefixo + chave.substring(chave.lastIndexOf('/') + 1);
     }
 }

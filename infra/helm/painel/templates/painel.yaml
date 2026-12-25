@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus}
+data:
+{{ (.Files.Glob "arquivos/*.yml").AsConfig | indent 2 }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus}
+---
+# Só enxerga os pods da loja.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: ver-pods, namespace: {{ .Values.espacoDaLoja }}}
+rules: [{apiGroups: [""], resources: [pods], verbs: [get, list, watch]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: prometheus, namespace: {{ .Values.espacoDaLoja }}}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: ver-pods}
+subjects: [{kind: ServiceAccount, name: prometheus, namespace: {{ .Release.Namespace }}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus}
+spec: {selector: {app: prometheus}, ports: [{port: 9090}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus}
+spec:
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata:
+      labels: {app: prometheus}
+      annotations: {porcia/config: {{ (.Files.Glob "arquivos/*.yml").AsConfig | sha256sum | trunc 12 }}}
+    spec:
+      serviceAccountName: prometheus
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, fsGroup: 65534}
+      containers:
+        - name: prometheus
+          image: {{ .Values.prometheus }}
+          args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=1d]
+          ports: [{containerPort: 9090}]
+          readinessProbe: {httpGet: {path: /-/ready, port: 9090}}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+          volumeMounts: [{name: config, mountPath: /etc/prometheus}, {name: dados, mountPath: /prometheus}]
+      volumes: [{name: config, configMap: {name: prometheus}}, {name: dados, emptyDir: {}}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: grafana}
+data:
+  fonte.yaml: |
+    apiVersion: 1
+    datasources: [{name: Prometheus, uid: prom, type: prometheus, url: "http://prometheus:9090", isDefault: true}]
+  paineis.yaml: |
+    apiVersion: 1
+    providers: [{name: porcia, type: file, options: {path: /paineis}}]
+  black-friday.json: |-
+{{ .Files.Get "arquivos/black-friday.json" | indent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana}
+spec: {selector: {app: grafana}, ports: [{port: 3000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana}
+spec:
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: grafana
+          image: {{ .Values.grafana }}
+          env:
+            # Só leitura e sem senha: o painel existe apenas na própria máquina.
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+            - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
+            - {name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION, value: "true"}
+            - {name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /paineis/black-friday.json}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+          ports: [{containerPort: 3000}]
+          readinessProbe: {httpGet: {path: /api/health, port: 3000}}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 384Mi}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/grafana/provisioning/datasources/fonte.yaml, subPath: fonte.yaml}
+            - {name: config, mountPath: /etc/grafana/provisioning/dashboards/paineis.yaml, subPath: paineis.yaml}
+            - {name: config, mountPath: /paineis/black-friday.json, subPath: black-friday.json}
+      volumes: [{name: config, configMap: {name: grafana}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: painel}
+spec:
+  rules:
+    - host: {{ .Values.endereco }}
+      http: {paths: [{path: /, pathType: Prefix, backend: {service: {name: grafana, port: {number: 3000}}}}]}

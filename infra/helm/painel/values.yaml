@@ -1,0 +1,4 @@
+espacoDaLoja: porcia
+endereco: painel.localhost
+prometheus: prom/prometheus:v3.7.3
+grafana: grafana/grafana:12.3.0
