@@ -102,6 +102,6 @@ O Worker manda a `pedidos` só um HMAC de cada rede, com uma chave que `pedidos`
 
 **Limites conhecidos:**
 
-- Quem divide o mesmo endereço, como numa empresa ou em rede móvel, divide o teto. Alguém pode gastá-lo de propósito e impedir os vizinhos de comprar por um dia.
-- Quem controla muitos endereços IPv4, por proxies, soma um teto para cada um: uns 54 levam as 1.078 unidades. Só um teto geral ou a reposição do estoque resolveria isso.
+- Quem divide o mesmo endereço, como numa empresa ou em rede móvel, divide o teto. Em IPv6, um /48 pode reunir muitas casas do mesmo provedor, que dividem as 40 unidades. Alguém pode gastá-lo de propósito e impedir os vizinhos de comprar por um dia.
+- Quem controla muitas redes soma um teto para cada uma: uns 54 endereços IPv4, por proxies, ou 27 redes /48 levam as 1.078 unidades. Só um teto geral ou a reposição do estoque resolveria isso.
 - Trocar `SEGREDO_DO_VISITANTE` zera as contas.

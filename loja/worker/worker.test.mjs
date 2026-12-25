@@ -102,8 +102,10 @@ test('redes /64 do mesmo contrato têm marcas diferentes e a mesma vizinhança, 
   assert.deepEqual(chaves, ['2001:db8:1', '2001:db8:1', '2001:db8:2']);
 });
 
-test('sem o segredo do visitante a loja não vende', async () => {
+test('sem um segredo próprio do visitante a loja não vende', async () => {
   globalThis.fetch = async () => assert.fail('não deveria chegar a pedidos');
-  const r = await worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}' }), { ...env, SEGREDO_DO_VISITANTE: undefined });
-  assert.equal(r.status, 500);
+  for (const errado of [undefined, '', env.SEGREDO_DA_BORDA]) {
+    const r = await worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}' }), { ...env, SEGREDO_DO_VISITANTE: errado });
+    assert.equal(r.status, 500);
+  }
 });

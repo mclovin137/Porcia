@@ -74,7 +74,7 @@ export default {
     if (pedido.method !== 'GET' && vindoDe !== null && vindoDe !== url.origin) return recusar(403, 'OUTRA_ORIGEM', 'Pedido de outra página recusado');
 
     const compra = pedido.method === 'POST' && url.pathname === '/api/pedidos';
-    if (compra && !env.SEGREDO_DO_VISITANTE) return recusar(500, 'CONFIGURACAO', 'A loja está sem uma configuração e não pode vender agora.');
+    if (compra && (!env.SEGREDO_DO_VISITANTE || env.SEGREDO_DO_VISITANTE === env.SEGREDO_DA_BORDA)) return recusar(500, 'CONFIGURACAO', 'A loja está sem uma configuração e não pode vender agora.');
     if (pedido.method !== 'GET' && !(await dentroDoLimite(url.pathname, pedido, env))) {
       return recusar(429, 'MUITAS_CHAMADAS', 'Muitas tentativas em pouco tempo. Espere um minuto e tente de novo.');
     }
