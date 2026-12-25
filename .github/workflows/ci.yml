@@ -6,7 +6,9 @@ on:
     branches: [main]
   push:
     branches: [main]
-  workflow_call:   # reutilizada pelo cd-production no mesmo SHA
+  workflow_call:   # chamada por publicar.yml antes de construir as imagens
+    secrets:
+      NVD_API_KEY: {required: false}
 
 permissions:
   contents: read

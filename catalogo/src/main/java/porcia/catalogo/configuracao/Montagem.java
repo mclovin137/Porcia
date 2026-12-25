@@ -25,7 +25,8 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.sqs.SqsClient;
 
 /** Liga cada interface à implementação escolhida em {@code porcia.fotos.origem} e {@code porcia.eventos.destino}. */
-@RegisterForReflection(targets = {Evento.class, ProdutoAlterado.class, ErroDTO.class})
+// A fábrica de TLS só aparece no endereço do banco, por nome: sem isto o binário nativo não a encontra.
+@RegisterForReflection(targets = {Evento.class, ProdutoAlterado.class, ErroDTO.class}, classNames = "org.postgresql.ssl.DefaultJavaSSLFactory")
 class Montagem {
 
     private static final S3Configuration POR_CAMINHO = S3Configuration.builder().pathStyleAccessEnabled(true).build();

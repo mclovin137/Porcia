@@ -1,0 +1,6 @@
+{
+  "name": "porcia-loja",
+  "private": true,
+  "description": "Só a ferramenta de publicação. A página e o Worker não têm dependência.",
+  "devDependencies": { "wrangler": "4.51.0" }
+}

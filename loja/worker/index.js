@@ -7,6 +7,7 @@ const DE_PEDIDOS = /^\/api\/(carrinho(\/itens\/\d+)?|pedidos(\/[0-9a-f-]{36})?|d
 const METODOS = new Set(['GET', 'POST', 'PUT', 'DELETE']);
 const REPASSAR = ['accept', 'content-type', 'cookie', 'idempotency-key'];
 const DEVOLVER = ['content-type', 'set-cookie', 'cache-control', 'retry-after'];
+const REPASSAR_SEGREDO = 'X-Porcia-Borda';
 const PRAZO_MS = 25_000;
 const CORPO_MAXIMO = 64 * 1024;
 
@@ -27,6 +28,13 @@ function escolher(cabecalhos, nomes) {
   return saida;
 }
 
+/** Por endereço, em cada ponto da Cloudflare. A contagem é aproximada: freia quem esvazia a loja, não substitui a fila. */
+async function dentroDoLimite(caminho, pedido, env) {
+  const quem = pedido.headers.get('cf-connecting-ip') ?? 'sem-endereco';
+  const limite = caminho === '/api/pedidos' ? env.LIMITE_DE_COMPRAS : env.LIMITE_DE_ESCRITAS;
+  return (await limite.limit({ key: quem })).success;
+}
+
 export default {
   async fetch(pedido, env) {
     const url = new URL(pedido.url);
@@ -39,11 +47,17 @@ export default {
     const vindoDe = pedido.headers.get('origin');
     if (pedido.method !== 'GET' && vindoDe !== null && vindoDe !== url.origin) return recusar(403, 'OUTRA_ORIGEM', 'Pedido de outra página recusado');
 
+    if (pedido.method !== 'GET' && !(await dentroDoLimite(url.pathname, pedido, env))) {
+      return recusar(429, 'MUITAS_CHAMADAS', 'Muitas tentativas em pouco tempo. Espere um minuto e tente de novo.');
+    }
+
     const corpo = pedido.method === 'GET' ? undefined : await pedido.arrayBuffer();
     if (corpo && corpo.byteLength > CORPO_MAXIMO) return recusar(413, 'GRANDE', 'Pedido grande demais');
     try {
+      const cabecalhosDeIda = escolher(pedido.headers, REPASSAR);
+      if (env.SEGREDO_DA_BORDA) cabecalhosDeIda.set(REPASSAR_SEGREDO, `Bearer ${env.SEGREDO_DA_BORDA}`);
       const r = await fetch(new URL(url.pathname + url.search, destino), {
-        method: pedido.method, headers: escolher(pedido.headers, REPASSAR), body: corpo, redirect: 'manual', signal: AbortSignal.timeout(PRAZO_MS),
+        method: pedido.method, headers: cabecalhosDeIda, body: corpo, redirect: 'manual', signal: AbortSignal.timeout(PRAZO_MS),
       });
       if (r.status >= 300 && r.status < 400) return recusar(502, 'INDISPONIVEL', 'Serviço indisponível');
       const cabecalhos = escolher(r.headers, DEVOLVER);

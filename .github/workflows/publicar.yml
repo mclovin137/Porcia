@@ -1,4 +1,5 @@
 # Cada commit na main: constrói as imagens (catálogo em binário nativo), publica no GHCR e atualiza a loja pública.
+# Nada é publicado de outra branch nem sem a CI completa verde no mesmo commit.
 # A atualização só roda com a variável DEPLOY_ATIVO=true, ligada pelo dono depois de criar as contas (docs/publicacao.md).
 name: publicar
 
@@ -15,7 +16,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    secrets:
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
   imagens:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -53,7 +62,7 @@ jobs:
 
   loja-publica:
     needs: imagens
-    if: vars.DEPLOY_ATIVO == 'true'
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ATIVO == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: producao
@@ -74,6 +83,10 @@ jobs:
             imagem="ghcr.io%2Fmclovin137%2Fporcia%2F${app,,}%3A$GITHUB_SHA"
             curl -fsS -o /dev/null "${!app}&imgURL=$imagem"
           done
+      # Sem segredo no ambiente e sem scripts de instalação: um pacote comprometido não encontra o token da Cloudflare.
+      - name: Instalar a ferramenta de publicação
+        working-directory: loja
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Publicar a página
         working-directory: loja
         env:
@@ -82,8 +95,9 @@ jobs:
           CATALOGO: ${{ vars.URL_CATALOGO }}
           PEDIDOS: ${{ vars.URL_PEDIDOS }}
         run: |
+          for v in CATALOGO PEDIDOS; do [[ ${!v} == https://* ]] || { echo "falta a variável URL_$v" >&2; exit 1; }; done
           ./montar.sh
-          npx --yes wrangler@4.51.0 deploy --var "CATALOGO:$CATALOGO" --var "PEDIDOS:$PEDIDOS"
+          ./node_modules/.bin/wrangler deploy --var "CATALOGO:$CATALOGO" --var "PEDIDOS:$PEDIDOS"
       - name: Contrato na URL pública
         env:
           LOJA: ${{ vars.URL_LOJA }}

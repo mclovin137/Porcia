@@ -1,5 +1,5 @@
 # Serviço em Java, já compilado: docker build -f infra/imagens/jvm.Dockerfile --build-arg APP=pedidos .
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
 ARG APP
 COPY --chmod=755 ${APP}/target/quarkus-app /app
 USER 10001

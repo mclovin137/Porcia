@@ -29,7 +29,8 @@ def resolver_local(nome, *resto, **opcoes):
 def chamar(base, metodo, caminho, corpo=None, tipo="application/json"):
     dados = json.dumps(corpo).encode() if tipo == "application/json" and corpo is not None else corpo
     pedido = urllib.request.Request(base + caminho, data=dados, method=metodo,
-                                    headers={"Authorization": "Bearer " + os.environ["PORCIA_ADMIN_TOKEN"], "Content-Type": tipo})
+                                    headers={"Authorization": "Bearer " + os.environ["PORCIA_ADMIN_TOKEN"], "Content-Type": tipo,
+                                             **({"X-Porcia-Borda": "Bearer " + os.environ["PORCIA_BORDA_SEGREDO"]} if os.environ.get("PORCIA_BORDA_SEGREDO") else {})})
     with urllib.request.urlopen(pedido, timeout=90) as r:
         texto = r.read()
         return json.loads(texto) if texto else None

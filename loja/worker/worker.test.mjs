@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import worker, { origem } from './index.js';
 
-const env = { CATALOGO: 'https://catalogo.test', PEDIDOS: 'https://pedidos.test', ASSETS: { fetch: async () => new Response('página') } };
+const livre = { limit: async () => ({ success: true }) };
+const env = { SEGREDO_DA_BORDA: 'segredo-da-borda-de-teste', LIMITE_DE_COMPRAS: livre, LIMITE_DE_ESCRITAS: livre, CATALOGO: 'https://catalogo.test', PEDIDOS: 'https://pedidos.test', ASSETS: { fetch: async () => new Response('página') } };
 const original = globalThis.fetch;
 afterEach(() => { globalThis.fetch = original; });
 
@@ -27,6 +28,7 @@ test('repassa só o necessário e devolve o cookie', async () => {
   assert.equal(visto.url, 'https://pedidos.test/api/pedidos');
   assert.equal(visto.opcoes.headers.get('idempotency-key'), 'chave-1234');
   assert.equal(visto.opcoes.headers.get('authorization'), null);
+  assert.equal(visto.opcoes.headers.get('x-porcia-borda'), 'Bearer segredo-da-borda-de-teste');
   assert.match(r.headers.get('set-cookie'), /porcia_sessao/);
   assert.equal(r.headers.get('x-interno'), null);
 });
@@ -46,4 +48,20 @@ test('serviço dormindo vira 503, que a página sabe esperar', async () => {
 
 test('o que não é API vem dos arquivos', async () => {
   assert.equal(await (await chamar('/')).text(), 'página');
+});
+
+test('a compra passa do limite por endereço, e outro endereço continua', async () => {
+  const usos = new Map();
+  const contar = { limit: async ({ key }) => { usos.set(key, (usos.get(key) ?? 0) + 1); return { success: usos.get(key) <= 2 }; } };
+  globalThis.fetch = async () => new Response('{}', { status: 201 });
+  const comprar = (ip) => worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip } }), { ...env, LIMITE_DE_COMPRAS: contar });
+  assert.deepEqual([(await comprar('1.1.1.1')).status, (await comprar('1.1.1.1')).status, (await comprar('1.1.1.1')).status], [201, 201, 429]);
+  assert.equal((await comprar('2.2.2.2')).status, 201);
+});
+
+test('a configuração não traz endereço fixo de serviço', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const arquivo of ['../wrangler.jsonc', '../../render.yaml']) {
+    assert.doesNotMatch(await readFile(new URL(arquivo, import.meta.url), 'utf8'), /https:\/\/[a-z-]+\.onrender\.com/, arquivo);
+  }
 });

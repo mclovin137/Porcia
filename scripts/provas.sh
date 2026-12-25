@@ -17,7 +17,7 @@ publicacao() {
   kubectl -n "$LOJA" rollout restart deploy > /dev/null
   for d in catalogo pedidos pagamento loja; do kubectl -n "$LOJA" rollout status "deploy/$d" --timeout 4m; done
   kill -0 "$carga" 2> /dev/null || { echo "a carga terminou antes da publicação: aumente DURACAO" >&2; exit 1; }
-  wait "$carga" || { grep -oE 'error="[^"]*' .contexto/publicacao.txt | cut -c1-60 | sort | uniq -c | sort -rn | head; tail -25 .contexto/publicacao.txt; echo "houve falha durante a publicação" >&2; exit 1; }
+  wait "$carga" || { grep -oE 'error="[^"]*' .contexto/publicacao.txt | cut -c1-60 | sort | uniq -c | sort -rn | head || true; tail -40 .contexto/publicacao.txt; echo "houve falha durante a publicação" >&2; exit 1; }
   grep -E 'http_reqs|http_req_failed|vendidos' .contexto/publicacao.txt
   echo "publicação sem erro HTTP"
 }

@@ -1,4 +1,4 @@
 espacoDaLoja: porcia
 endereco: painel.localhost
-prometheus: prom/prometheus:v3.7.3
-grafana: grafana/grafana:12.3.0
+prometheus: prom/prometheus:v3.7.3@sha256:49214755b6153f90a597adcbff0252cc61069f8ab69ce8411285cd4a560e8038
+grafana: grafana/grafana:12.3.0@sha256:70d9599b186ce287be0d2c5ba9a78acb2e86c1a68c9c41449454d0fc3eeb84e8

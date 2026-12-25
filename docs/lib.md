@@ -9,8 +9,9 @@ Manifest e Dockerfile são a fonte de versão.
 | Quarkus | 3.40.2.1 LTS, `pom.xml` | REST, banco, agendamento, cache, saúde e métricas |
 | AWS SDK 2 | pela plataforma do Quarkus | S3, SQS e DynamoDB. Clientes montados em `Montagem.java`, sem a configuração da extensão |
 | SmallRye Fault Tolerance | pela plataforma | Prazo, nova tentativa e disjuntor do pagamento |
+| Hibernate Validator, Mailer, Micrometer | pela plataforma | Validação da entrada, e-mail de confirmação e métricas |
 | Flyway, PostgreSQL JDBC | pela plataforma | Migrações e SQL direto, sem ORM |
-| Imagens base | `infra/imagens/*.Dockerfile` | Temurin 21, Quarkus micro e nginx sem root |
+| Imagens base | `infra/imagens/*.Dockerfile`, por digest | Temurin 21, Quarkus micro e nginx sem root |
 
 A página e o Worker não têm dependência: JavaScript puro e o padrão visual do Puck em `design/`.
 
@@ -18,6 +19,7 @@ A página e o Worker não têm dependência: JavaScript puro e o padrão visual 
 
 | Ferramenta | Versão/fonte | Finalidade |
 |---|---|---|
+| Wrangler | 4.51.0, `loja/package-lock.json` | Rodar e publicar o Worker |
 | k3s por k3d | `infra/k3d/cluster.yaml` | Kubernetes |
 | Floci | 2.7.0-compat, por digest em `infra/helm/apoio/values.yaml` | Emulador da AWS, com assinatura e políticas conferidas |
 | PostgreSQL 16, Mailpit | `infra/helm/apoio/values.yaml` | Banco e caixa de e-mail de teste |
