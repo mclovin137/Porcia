@@ -1,0 +1,259 @@
+package porcia.pedidos;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.lessThan;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import io.quarkus.mailer.MockMailbox;
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.common.ResourceArg;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import porcia.comum.Banco;
+import porcia.comum.Evento;
+import porcia.comum.Nuvem;
+import porcia.comum.Outbox;
+import porcia.pagamento.Cenario;
+import porcia.pagamento.Cobrancas;
+import porcia.pagamento.Situacao;
+
+/** Cada teste de queda monta exatamente o que sobra no banco quando o processo morre naquele passo, e mostra que as rotinas terminam o trabalho. */
+@QuarkusTest
+@QuarkusTestResource(value = Nuvem.class, initArgs = @ResourceArg(name = "servico", value = "pedidos"))
+class CaixaTest {
+
+    @Inject
+    Banco banco;
+    @Inject
+    CopiaDoCatalogo catalogo;
+    @Inject
+    Estoque estoque;
+    @Inject
+    Carrinhos carrinhos;
+    @Inject
+    Checkout checkout;
+    @Inject
+    Caixa caixa;
+    @Inject
+    Pedidos pedidos;
+    @Inject
+    Cobrancas cobrancas;
+    @Inject
+    Outbox outbox;
+    @Inject
+    Tratador tratador;
+    @Inject
+    MockMailbox caixaPostal;
+    @Inject
+    ObjectMapper json;
+
+    private String sessao;
+
+    @BeforeEach
+    void abrir() {
+        Loja.abrir(banco, catalogo, estoque, 10, 10);
+        caixaPostal.clear();
+        sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
+    }
+
+    private static Compra compra(Cenario cenario) {
+        return new Compra("ana@exemplo.test", Loja.PRECO_CAFE, cenario);
+    }
+
+    /** Pedido reservado por um processo que caiu antes de cobrar. */
+    private UUID reservado(Cenario cenario) {
+        return checkout.reservar(sessao, "chave-da-queda", compra(cenario)).pedido().id();
+    }
+
+    private void chegarAHora(boolean vencer) {
+        banco.executar("update pedido set proxima_consulta = now()" + (vencer ? ", validade = now()" : ""));
+    }
+
+    private Estado estado(UUID id) {
+        return pedidos.daSessao(id, sessao).orElseThrow().estado();
+    }
+
+    private void conferir(Estado esperado, UUID id, int disponivel, int vendido) {
+        assertEquals(esperado, estado(id));
+        Estoque.Conferencia c = estoque.conferir().get(0);
+        assertEquals(disponivel, c.disponivel());
+        assertEquals(vendido, c.vendido());
+        Loja.conferir(estoque);
+    }
+
+    @Test
+    void aprovadoConfirmaVendeEEnviaUmEmailMesmoComEventoRepetido() {
+        Pedido p = checkout.comprar(sessao, "chave-1234", compra(null)).pedido();
+        conferir(Estado.CONFIRMADO, p.id(), 9, 1);
+        List<Evento> eventos = new ArrayList<>();
+        assertEquals(1, outbox.publicarPendentes(eventos::addAll));
+        tratador.tratar(eventos.get(0));
+        tratador.tratar(eventos.get(0));
+        assertEquals(1, caixaPostal.getMailsSentTo("ana@exemplo.test").size());
+        var mensagem = caixaPostal.getMailsSentTo("ana@exemplo.test").get(0);
+        assertTrue(mensagem.getText().contains("1 x Café, R$ 20,00"), mensagem.getText());
+        assertEquals(List.of("<" + p.id() + "@porcia.local>"), mensagem.getHeaders().get("Message-ID"));
+        assertNotNull(pedidos.daSessao(p.id(), sessao).orElseThrow().avisadoEm());
+    }
+
+    @Test
+    void recusadoDevolveOEstoqueENaoAvisa() {
+        UUID id = checkout.comprar(sessao, "chave-1234", compra(Cenario.RECUSAR)).pedido().id();
+        conferir(Estado.RECUSADO, id, 10, 0);
+        assertEquals(0, outbox.publicarPendentes(e -> { }));
+    }
+
+    @Test
+    void demoraViraAnaliseEmMenosDeUmSegundoEDepoisConfirma() {
+        String cookie = "b".repeat(64);
+        Sessao s = new Sessao();
+        s.definir(cookie);
+        carrinhos.gravar(s.id(), new ItemCarrinho(Loja.CAFE, 1, Loja.PRECO_CAFE));
+        String id = given().header("Cookie", PortaDaSessao.COOKIE + "=" + cookie).header("Idempotency-Key", "chave-1234").contentType("application/json")
+                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", Loja.PRECO_CAFE, "cenario", "DEMORAR")).post("/api/pedidos").then()
+                .statusCode(201).time(lessThan(2000L)).body("estado", equalTo("EM_ANALISE")).extract().path("id");
+        sessao = s.id();
+        assertEquals(0, caixa.conciliar(), "ainda não é hora de perguntar de novo");
+        chegarAHora(false);
+        assertEquals(1, caixa.conciliar());
+        conferir(Estado.CONFIRMADO, UUID.fromString(id), 9, 1);
+    }
+
+    @Test
+    void quedaAntesDeCobrar() {
+        UUID id = reservado(null);
+        chegarAHora(false);
+        caixa.conciliar();
+        conferir(Estado.CONFIRMADO, id, 9, 1);
+    }
+
+    @Test
+    void quedaDepoisDeCobrarEAntesDeConfirmar() {
+        UUID id = reservado(null);
+        cobrancas.cobrar(id, Loja.PRECO_CAFE, null);
+        chegarAHora(false);
+        caixa.conciliar();
+        conferir(Estado.CONFIRMADO, id, 9, 1);
+        assertEquals(1, banco.buscar("select count(*) from cobranca", r -> r.getInt(1)).orElseThrow(), "uma cobrança só");
+    }
+
+    /** O caso que mais custa caro: aprovado, mas a resposta se perdeu e a reserva venceu. */
+    @Test
+    void aprovadoQueSoAparecerNaExpiracaoEhConfirmado() {
+        UUID id = reservado(null);
+        cobrancas.cobrar(id, Loja.PRECO_CAFE, null);
+        chegarAHora(true);
+        caixa.conciliar();
+        conferir(Estado.CONFIRMADO, id, 9, 1);
+    }
+
+    @Test
+    void vencidoSemCobrancaDevolveEBloqueiaCobrancaAtrasada() {
+        UUID id = reservado(null);
+        chegarAHora(true);
+        caixa.conciliar();
+        conferir(Estado.EXPIRADO, id, 10, 0);
+        assertEquals(Situacao.CANCELADA, cobrancas.cobrar(id, Loja.PRECO_CAFE, null), "a chamada atrasada não pode aprovar um pedido expirado");
+        caixa.cobrar(new Pedidos.EmAberto(id, Loja.PRECO_CAFE, null, false));
+        conferir(Estado.EXPIRADO, id, 10, 0);
+    }
+
+    @Test
+    void quedaDepoisDeConfirmarNaoPerdeOEvento() {
+        UUID id = checkout.comprar(sessao, "chave-1234", compra(null)).pedido().id();
+        assertThrows(IllegalStateException.class, () -> outbox.publicarPendentes(e -> {
+            throw new IllegalStateException("caiu enviando");
+        }));
+        outbox.publicarPendentes(new PublicadorDireto(tratador));
+        assertEquals(1, caixaPostal.getTotalMessagesSent());
+        assertNotNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
+    }
+
+    /** Quem tomou posse do aviso caiu: por um minuto ninguém mexe; depois outro processo envia. */
+    @Test
+    void quedaComAPosseDoAviso() {
+        UUID id = checkout.comprar(sessao, "chave-1234", compra(null)).pedido().id();
+        banco.executar("insert into aviso (pedido_id, posse_ate) values (?, now() + interval '1 minute')", id);
+        assertThrows(RuntimeException.class, () -> outbox.publicarPendentes(new PublicadorDireto(tratador)));
+        assertNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
+        banco.executar("update aviso set posse_ate = now() - interval '1 second'");
+        outbox.publicarPendentes(new PublicadorDireto(tratador));
+        assertEquals(1, caixaPostal.getTotalMessagesSent());
+    }
+
+    /** Quatro réplicas conciliando juntas: cada pedido é resolvido uma vez. */
+    @Test
+    void replicasNaoDisputamOMesmoPedido() throws Exception {
+        for (int i = 0; i < 8; i++) {
+            checkout.reservar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-" + i + "-abcd", compra(null));
+        }
+        chegarAHora(false);
+        int total = 0;
+        try (var linhas = Executors.newFixedThreadPool(4)) {
+            for (var f : linhas.invokeAll(List.<java.util.concurrent.Callable<Integer>>of(caixa::conciliar, caixa::conciliar, caixa::conciliar, caixa::conciliar))) {
+                total += f.get();
+            }
+        }
+        assertEquals(8, total);
+        assertEquals(8, estoque.conferir().get(0).vendido());
+        assertEquals(8, banco.buscar("select count(*) from outbox", r -> r.getInt(1)).orElseThrow());
+        Loja.conferir(estoque);
+    }
+
+    /** Pagamento fora do ar com a reserva vencida: o estoque continua preso, porque a cobrança pode ter passado. */
+    @Test
+    void pagamentoForaDoArNaoSoltaOEstoque() {
+        Pagamento quebrado = new PagamentoHttp(URI.create("http://localhost:1"), json);
+        Caixa outra = new Caixa(pedidos, estoque, outbox, new Cobrador(new Tentativa(quebrado)), quebrado, new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        UUID id = reservado(null);
+        chegarAHora(true);
+        assertDoesNotThrow(outra::conciliar);
+        assertEquals(Estado.RESERVADO, estado(id));
+        assertEquals(1, estoque.conferir().get(0).reservado());
+    }
+
+    @Test
+    void clienteHttpSoAceitaRespostaClara() throws Exception {
+        String[] resposta = {"200", "{\"situacao\":\"APROVADA\"}"};
+        HttpServer servidor = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        servidor.createContext("/", t -> {
+            byte[] corpo = resposta[1].getBytes(StandardCharsets.UTF_8);
+            t.getRequestBody().readAllBytes();
+            t.sendResponseHeaders(Integer.parseInt(resposta[0]), corpo.length);
+            t.getResponseBody().write(corpo);
+            t.close();
+        });
+        servidor.start();
+        try {
+            Pagamento p = new PagamentoHttp(URI.create("http://localhost:" + servidor.getAddress().getPort()), json);
+            assertEquals(Situacao.APROVADA, p.cobrar(UUID.randomUUID(), 1, null));
+            assertEquals(Situacao.APROVADA, p.cancelar(UUID.randomUUID()));
+            resposta[1] = "{\"situacao\":\"TALVEZ\"}";
+            assertThrows(Pagamento.SemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
+            resposta[1] = "<html>";
+            assertThrows(Pagamento.SemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
+            resposta[0] = "503";
+            assertThrows(Pagamento.SemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
+        } finally {
+            servidor.stop(0);
+        }
+    }
+}

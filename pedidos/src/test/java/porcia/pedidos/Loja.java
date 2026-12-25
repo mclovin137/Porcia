@@ -17,6 +17,9 @@ final class Loja {
     }
 
     static void abrir(Banco banco, CopiaDoCatalogo catalogo, Estoque estoque, int cafe, int mel) {
+        banco.executar("delete from aviso");
+        banco.executar("delete from outbox");
+        banco.executar("delete from cobranca");
         banco.executar("delete from pedido_item");
         banco.executar("delete from pedido");
         banco.executar("delete from estoque");
@@ -34,7 +37,7 @@ final class Loja {
     }
 
     static Compra compra(long total) {
-        return new Compra("ana@exemplo.test", total);
+        return new Compra("ana@exemplo.test", total, null);
     }
 
     static void conferir(Estoque estoque) {

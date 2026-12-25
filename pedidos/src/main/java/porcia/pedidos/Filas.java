@@ -23,12 +23,13 @@ class Filas {
     private final List<Thread> linhas = new ArrayList<>();
 
     Filas(SqsClient sqs, ObjectMapper json, Tratador tratador, @ConfigProperty(name = "porcia.eventos.destino") String destino,
-          @ConfigProperty(name = "porcia.eventos.fila-produtos") String filaProdutos) {
+          @ConfigProperty(name = "porcia.eventos.fila-produtos") String filaProdutos,
+          @ConfigProperty(name = "porcia.eventos.fila-pedidos") String filaPedidos) {
         this.sqs = sqs;
         this.json = json;
         this.tratador = tratador;
         this.ligadas = "sqs".equals(destino);
-        this.nomes = List.of(filaProdutos);
+        this.nomes = List.of(filaProdutos, filaPedidos);
     }
 
     void ligar(@Observes StartupEvent partida) {

@@ -1,5 +1,7 @@
 package porcia.pedidos;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.mailer.Mailer;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import java.net.URI;
@@ -7,6 +9,9 @@ import java.time.Clock;
 import java.time.Duration;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.Banco;
+import porcia.comum.Publicador;
+import porcia.comum.PublicadorSqs;
+import porcia.pagamento.Cobrancas;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
@@ -14,8 +19,8 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.sqs.SqsClient;
 
-/** Clientes da AWS e a escolha de cada implementação. Nada aqui abre conexão se a configuração não usar a AWS. */
-class Aws {
+/** Escolhe por configuração a implementação de cada interface: ambiente local completo ou loja pública. Nada aqui abre conexão à toa. */
+class Montagem {
 
     private static final int CONEXOES = 100;
 
@@ -23,7 +28,7 @@ class Aws {
     private final Region regiao;
     private final AwsCredentialsProvider credenciais = DefaultCredentialsProvider.builder().build();
 
-    Aws(@ConfigProperty(name = "porcia.aws.endereco") URI endereco, @ConfigProperty(name = "porcia.aws.regiao") String regiao) {
+    Montagem(@ConfigProperty(name = "porcia.aws.endereco") URI endereco, @ConfigProperty(name = "porcia.aws.regiao") String regiao) {
         this.endereco = endereco;
         this.regiao = Region.of(regiao);
     }
@@ -50,6 +55,38 @@ class Aws {
                     .httpClientBuilder(Apache5HttpClient.builder().maxConnections(CONEXOES)).build(), tabela, validade, relogio);
             case "postgres" -> new CarrinhosNoPostgres(banco, validade, relogio);
             default -> throw new IllegalArgumentException("porcia.carrinho.onde desconhecido: " + onde);
+        };
+    }
+
+    @Produces
+    @ApplicationScoped
+    Pagamento pagamento(@ConfigProperty(name = "porcia.pagamento.onde") String onde, @ConfigProperty(name = "porcia.pagamento.url") URI url,
+                        Cobrancas cobrancas, ObjectMapper json) {
+        return switch (onde) {
+            case "http" -> new PagamentoHttp(url, json);
+            case "embutido" -> new PagamentoEmbutido(cobrancas);
+            default -> throw new IllegalArgumentException("porcia.pagamento.onde desconhecido: " + onde);
+        };
+    }
+
+    @Produces
+    @ApplicationScoped
+    Publicador publicador(@ConfigProperty(name = "porcia.eventos.destino") String destino, @ConfigProperty(name = "porcia.eventos.fila-pedidos") String fila,
+                          SqsClient sqs, ObjectMapper json, Tratador tratador) {
+        return switch (destino) {
+            case "sqs" -> new PublicadorSqs(sqs, json, fila);
+            case "direto" -> new PublicadorDireto(tratador);
+            default -> throw new IllegalArgumentException("porcia.eventos.destino desconhecido: " + destino);
+        };
+    }
+
+    @Produces
+    @ApplicationScoped
+    Correio correio(@ConfigProperty(name = "porcia.avisos.canal") String canal, Mailer mailer) {
+        return switch (canal) {
+            case "smtp" -> new CorreioSmtp(mailer);
+            case "simulado" -> new CorreioSimulado();
+            default -> throw new IllegalArgumentException("porcia.avisos.canal desconhecido: " + canal);
         };
     }
 }
