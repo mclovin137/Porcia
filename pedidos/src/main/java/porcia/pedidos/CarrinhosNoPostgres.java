@@ -44,4 +44,9 @@ public class CarrinhosNoPostgres implements Carrinhos {
     private OffsetDateTime agora() {
         return OffsetDateTime.now(relogio);
     }
+
+    @Override
+    public void apagarVencidos() {
+        banco.executar("delete from carrinho_item where vence_em < ?", agora());
+    }
 }

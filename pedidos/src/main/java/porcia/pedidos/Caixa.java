@@ -51,7 +51,7 @@ public class Caixa {
     }
 
     /** Resolve o que ficou para trás: processo que caiu no meio, pagamento sem resposta ou reserva vencida. */
-    int conciliar() {
+    public int conciliar() {
         List<Pedidos.EmAberto> lote = pedidos.assumirEmAberto(LOTE);
         for (Pedidos.EmAberto p : lote) {
             try {

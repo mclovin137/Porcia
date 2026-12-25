@@ -53,4 +53,10 @@ public class CarrinhosNoDynamo implements Carrinhos {
     private static AttributeValue numero(long valor) {
         return AttributeValue.fromN(Long.toString(valor));
     }
+
+    /** O DynamoDB apaga sozinho, pelo prazo gravado em cada item. */
+    @Override
+    public void apagarVencidos() {
+        // nada a fazer aqui
+    }
 }

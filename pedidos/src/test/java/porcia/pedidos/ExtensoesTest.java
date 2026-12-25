@@ -20,6 +20,7 @@ import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.comum.Nuvem;
+import porcia.pedidos.fila.actor.ConsultarLugarActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
 import porcia.pedidos.frete.dominio.Carga;
 import porcia.pedidos.frete.dominio.Frete;
@@ -44,7 +45,7 @@ class ExtensoesTest {
     @Inject
     ComprarActor comprar;
     @Inject
-    Fila fila;
+    ConsultarLugarActor fila;
     @Inject
     CotarFreteActor fretes;
     @ConfigProperty(name = "porcia.frete.ariel.url")
@@ -118,18 +119,18 @@ class ExtensoesTest {
     void filaAtendeNaOrdemENoRitmo() {
         filaCom(0);
         List<String> pessoas = List.of(UUID.randomUUID().toString(), UUID.randomUUID().toString(), UUID.randomUUID().toString());
-        assertEquals(List.of(1L, 2L, 3L), pessoas.stream().map(p -> fila.lugar(p).posicao()).toList());
-        assertEquals(3, fila.lugar(pessoas.get(2)).posicao(), "perguntar de novo não muda o lugar");
+        assertEquals(List.of(1L, 2L, 3L), pessoas.stream().map(p -> fila.executar(p).posicao()).toList());
+        assertEquals(3, fila.executar(pessoas.get(2)).posicao(), "perguntar de novo não muda o lugar");
         banco.executar("update fila_ritmo set medido_em = now() - interval '1 second'");
-        assertEquals(List.of(true, true, false), pessoas.stream().map(p -> fila.lugar(p).liberado()).toList(), "duas pessoas por segundo");
-        assertEquals(1, fila.lugar(pessoas.get(2)).posicao());
+        assertEquals(List.of(true, true, false), pessoas.stream().map(p -> fila.executar(p).liberado()).toList(), "duas pessoas por segundo");
+        assertEquals(1, fila.executar(pessoas.get(2)).posicao());
     }
 
     @Test
     void tempoParadoNaoAcumulaVagas() {
         filaCom(0);
         banco.executar("update fila_ritmo set medido_em = now() - interval '1 hour'");
-        fila.lugar(UUID.randomUUID().toString());
+        fila.executar(UUID.randomUUID().toString());
         long folga = banco.buscar("select liberados - (select last_value from fila_numero) from fila_ritmo", r -> r.getLong(1)).orElseThrow();
         assertEquals(2, folga);
     }
@@ -152,10 +153,10 @@ class ExtensoesTest {
     @Test
     void passeVencidoVoltaParaOFim() {
         String sessao = UUID.randomUUID().toString();
-        assertTrue(fila.lugar(sessao).liberado());
+        assertTrue(fila.executar(sessao).liberado());
         banco.executar("update fila set passe_ate = now() - interval '1 second' where sessao = ?", sessao);
         banco.executar("update fila_ritmo set liberados = (select last_value from fila_numero)");
-        assertFalse(fila.lugar(sessao).liberado());
+        assertFalse(fila.executar(sessao).liberado());
         given().post("/api/fila").then().statusCode(200).body("liberado", equalTo(false)).body("posicao", equalTo(2));
     }
 }

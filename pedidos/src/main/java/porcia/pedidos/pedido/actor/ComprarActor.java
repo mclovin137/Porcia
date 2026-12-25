@@ -6,9 +6,9 @@ import org.jboss.logging.Logger;
 import porcia.pedidos.Caixa;
 import porcia.pedidos.Carrinhos;
 import porcia.pedidos.Compra;
-import porcia.pedidos.Fila;
 import porcia.pedidos.Pedido;
 import porcia.pedidos.Pedidos;
+import porcia.pedidos.fila.actor.UsarVezActor;
 
 /** Primeiro reserva o estoque, depois cobra. */
 @ApplicationScoped
@@ -17,14 +17,14 @@ public class ComprarActor {
     private static final Logger REGISTRO = Logger.getLogger(ComprarActor.class);
 
     private final ReservarPedidoActor reservar;
-    private final Fila fila;
+    private final UsarVezActor usarVez;
     private final Carrinhos carrinhos;
     private final Pedidos pedidos;
     private final Caixa caixa;
 
-    ComprarActor(ReservarPedidoActor reservar, Fila fila, Carrinhos carrinhos, Pedidos pedidos, Caixa caixa) {
+    ComprarActor(ReservarPedidoActor reservar, UsarVezActor usarVez, Carrinhos carrinhos, Pedidos pedidos, Caixa caixa) {
         this.reservar = reservar;
-        this.fila = fila;
+        this.usarVez = usarVez;
         this.carrinhos = carrinhos;
         this.pedidos = pedidos;
         this.caixa = caixa;
@@ -35,7 +35,7 @@ public class ComprarActor {
         if (!r.novo()) {
             return r;
         }
-        fila.usarVez(sessao);
+        usarVez.executar(sessao);
         esvaziar(sessao, r.pedido().itens());
         caixa.cobrar(new Pedidos.EmAberto(r.pedido().id(), r.pedido().totalCentavos(), compra.cenario(), false));
         return new ReservarPedidoActor.Resultado(pedidos.daSessao(r.pedido().id(), sessao).orElseThrow(), true);

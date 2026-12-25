@@ -42,6 +42,7 @@ import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pagamento.cobranca.dominio.Situacao;
 import porcia.pedidos.evento.actor.TratarEventoActor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
+import porcia.pedidos.medida.actor.MedirPendenciasActor;
 import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
 import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
 import porcia.pedidos.pagamento.integracao.IPagamento;
@@ -90,7 +91,7 @@ class CaixaTest {
     @Inject
     ObjectMapper json;
     @Inject
-    Medidas medidas;
+    MedirPendenciasActor medidas;
 
     private String sessao;
 
@@ -289,7 +290,7 @@ class CaixaTest {
     @Test
     void medidasMostramOQueEstaParado() {
         reservado(null);
-        medidas.medir();
+        medidas.executar();
         given().baseUri("http://localhost:" + ConfigProvider.getConfig().getValue("quarkus.management.test-port", Integer.class))
                 .get("/q/metrics").then().statusCode(200).body(org.hamcrest.Matchers.containsString("porcia_pedidos_em_aberto 1.0"));
     }
