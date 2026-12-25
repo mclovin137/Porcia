@@ -30,6 +30,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import porcia.catalogo.foto.dominio.Imagem;
 import porcia.catalogo.foto.integracao.ArmazemDeFotosEstaticas;
+import porcia.catalogo.produto.actor.ListarVitrineActor;
+import porcia.catalogo.produto.service.VitrineService;
 import porcia.comum.Banco;
 import porcia.comum.Nuvem;
 import porcia.comum.evento.actor.PublicarPendentesActor;
@@ -47,7 +49,7 @@ class CatalogoTest {
     @Inject
     PublicarPendentesActor publicarPendentes;
     @Inject
-    Vitrine vitrine;
+    ListarVitrineActor vitrine;
 
     @BeforeEach
     void limpar() {
@@ -82,10 +84,10 @@ class CatalogoTest {
 
     @Test
     void vitrinePagina() {
-        for (int i = 0; i < Vitrine.POR_PAGINA + 1; i++) {
+        for (int i = 0; i < VitrineService.POR_PAGINA + 1; i++) {
             cadastrar("Chá %02d".formatted(i), 900);
         }
-        given().get("/api/produtos").then().body("itens", hasSize(Vitrine.POR_PAGINA)).body("temMais", equalTo(true));
+        given().get("/api/produtos").then().body("itens", hasSize(VitrineService.POR_PAGINA)).body("temMais", equalTo(true));
         given().queryParam("pagina", 1).get("/api/produtos").then().body("itens.nome", contains("Chá 24")).body("temMais", equalTo(false));
         given().queryParam("pagina", -1).get("/api/produtos").then().statusCode(400);
     }
@@ -164,8 +166,8 @@ class CatalogoTest {
 
     @Test
     void partidaRecusaCacheMaiorQueAFoto() {
-        assertThrows(IllegalStateException.class, () -> Vitrine.conferirPrazos(Duration.ofMinutes(6), Duration.ofMinutes(10)));
-        assertDoesNotThrow(() -> Vitrine.conferirPrazos(Duration.ofSeconds(75), Duration.ofMinutes(10)));
+        assertThrows(IllegalStateException.class, () -> new VitrineService().conferirPrazos(Duration.ofMinutes(6), Duration.ofMinutes(10)));
+        assertDoesNotThrow(() -> new VitrineService().conferirPrazos(Duration.ofSeconds(75), Duration.ofMinutes(10)));
     }
 
     @Test
