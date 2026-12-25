@@ -1,0 +1,15 @@
+package porcia.pedidos;
+
+import java.util.Collection;
+import java.util.List;
+
+/** Carrinho por sessão. Cada item vale 24 horas desde a última mudança; vencido nunca aparece, mesmo que ainda não tenha sido apagado. */
+interface Carrinhos {
+
+    /** Em ordem do id do produto. */
+    List<ItemCarrinho> ler(String sessao);
+
+    void gravar(String sessao, ItemCarrinho item);
+
+    void remover(String sessao, Collection<Long> produtos);
+}
