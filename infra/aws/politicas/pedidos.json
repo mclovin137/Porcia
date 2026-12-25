@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Carrinho", "Effect": "Allow",
+      "Action": ["dynamodb:Query", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"],
+      "Resource": "arn:aws:dynamodb:us-east-1:*:table/porcia-carrinho"
+    },
+    {
+      "Sid": "ConsumirFilas", "Effect": "Allow",
+      "Action": ["sqs:GetQueueUrl", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"],
+      "Resource": ["arn:aws:sqs:us-east-1:*:porcia-produtos", "arn:aws:sqs:us-east-1:*:porcia-pedidos"]
+    },
+    {"Sid": "PublicarPedido", "Effect": "Allow", "Action": ["sqs:SendMessage"], "Resource": "arn:aws:sqs:us-east-1:*:porcia-pedidos"}
+  ]
+}

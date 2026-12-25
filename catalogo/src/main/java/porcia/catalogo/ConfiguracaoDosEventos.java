@@ -1,0 +1,18 @@
+package porcia.catalogo;
+
+import io.smallrye.config.ConfigMapping;
+import java.net.URI;
+import java.util.Optional;
+
+@ConfigMapping(prefix = "porcia.eventos")
+interface ConfiguracaoDosEventos {
+    String destino();
+
+    String fila();
+
+    String intervalo();
+
+    Optional<URI> url();
+
+    Optional<String> token();
+}
