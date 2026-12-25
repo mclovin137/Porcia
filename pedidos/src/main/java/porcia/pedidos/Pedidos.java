@@ -1,0 +1,69 @@
+package porcia.pedidos;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import porcia.comum.Banco;
+
+@ApplicationScoped
+class Pedidos {
+
+    private static final String COLUNAS = "select id, estado, total_centavos, validade, criado_em, resumo from pedido ";
+
+    /** Um pedido já gravado e o resumo do que foi pedido com aquela chave. */
+    record Gravado(Pedido pedido, String resumo) {
+    }
+
+    private final Banco banco;
+
+    Pedidos(Banco banco) {
+        this.banco = banco;
+    }
+
+    /**
+     * Falso se a chave já tem pedido. Quando duas chamadas chegam juntas, a segunda espera aqui a primeira terminar: se ela gravou, devolve falso; se
+     * desistiu (esgotado), a segunda segue.
+     */
+    boolean criar(UUID id, String sessao, String chave, String resumo, String email, long total, OffsetDateTime validade) {
+        return banco.executar("""
+                insert into pedido (id, sessao, chave, resumo, estado, email, total_centavos, validade) values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?)
+                on conflict on constraint pedido_unico_por_chave do nothing""", id, sessao, chave, resumo, email, total, validade) == 1;
+    }
+
+    void incluir(UUID pedido, Pedido.Item item) {
+        banco.executar("insert into pedido_item (pedido_id, produto_id, nome, quantidade, preco_centavos) values (?, ?, ?, ?, ?)",
+                pedido, item.produtoId(), item.nome(), item.quantidade(), item.precoCentavos());
+    }
+
+    /** Só muda se o estado ainda for um dos esperados. Entre uma confirmação e uma expiração simultâneas, uma das duas recebe falso. */
+    boolean mudar(UUID id, Estado para, Estado... de) {
+        String esperados = String.join(",", List.of(de).stream().map(Enum::name).toList());
+        return banco.executar("update pedido set estado = ?, alterado_em = now() where id = ? and estado = any (string_to_array(?, ','))",
+                para.name(), id, esperados) == 1;
+    }
+
+    Optional<Gravado> porChave(String sessao, String chave) {
+        return banco.buscar(COLUNAS + "where sessao = ? and chave = ?", this::ler, sessao, chave).map(this::comItens);
+    }
+
+    /** Pedido de outra sessão é tratado como inexistente. */
+    Optional<Pedido> daSessao(UUID id, String sessao) {
+        return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(Gravado::pedido);
+    }
+
+    private Gravado ler(ResultSet r) throws SQLException {
+        return new Gravado(new Pedido(r.getObject(1, UUID.class), Estado.valueOf(r.getString(2)), List.of(), r.getLong(3),
+                r.getObject(4, OffsetDateTime.class).toInstant(), r.getObject(5, OffsetDateTime.class).toInstant()), r.getString(6));
+    }
+
+    private Gravado comItens(Gravado g) {
+        Pedido p = g.pedido();
+        List<Pedido.Item> itens = banco.listar("select produto_id, nome, quantidade, preco_centavos from pedido_item where pedido_id = ? order by produto_id",
+                r -> new Pedido.Item(r.getLong(1), r.getString(2), r.getInt(3), r.getInt(4)), p.id());
+        return new Gravado(new Pedido(p.id(), p.estado(), itens, p.totalCentavos(), p.validade(), p.criadoEm()), g.resumo());
+    }
+}
