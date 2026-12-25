@@ -5,13 +5,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import porcia.pedidos.pedido.dto.VisitanteDTO;
 
 /** O banco só conhece o resumo do cookie: quem lê o banco não consegue assumir a sessão de ninguém. */
 @RequestScoped
 public class Sessao {
 
     private String id;
-    private String visitante;
+    private VisitanteDTO visitante;
 
     public void definir(String cookie) {
         try {
@@ -21,11 +22,11 @@ public class Sessao {
         }
     }
 
-    public void identificar(String marca) {
-        visitante = marca;
+    public void identificar(VisitanteDTO quem) {
+        visitante = quem;
     }
 
-    public String visitante() {
+    public VisitanteDTO visitante() {
         return visitante;
     }
 

@@ -29,9 +29,13 @@ import porcia.comum.Nuvem;
 import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.manutencao.actor.LimparVencidosActor;
 import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dominio.UnidadesLevadas;
+import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.dto.CompraDTO;
+import porcia.pedidos.pedido.dto.VisitanteDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** O teto de unidades da loja pública: 20 por visitante e por dia, seja qual for a sessão. */
@@ -47,9 +51,15 @@ class TetoTest {
         }
     }
 
-    private static final String ANA = "a".repeat(64);
-    private static final String BIA = "b".repeat(64);
+    private static final VisitanteDTO ANA = casa("a");
+    private static final VisitanteDTO BIA = casa("b");
 
+    private static VisitanteDTO casa(String letra) {
+        return new VisitanteDTO(letra.repeat(64), letra.repeat(64));
+    }
+
+    @Inject
+    LimparVencidosActor limpar;
     @Inject
     Banco banco;
     @Inject
@@ -104,7 +114,7 @@ class TetoTest {
         Loja.conferir(estoque);
     }
 
-    private boolean coube(String visitante, int quantidade) {
+    private boolean coube(VisitanteDTO visitante, int quantidade) {
         try {
             levar(visitante, quantidade, null);
             return true;
@@ -138,35 +148,54 @@ class TetoTest {
         assertEquals(490, disponivel());
     }
 
+    /** Pagamento lento ainda segura o estoque. */
+    @Test
+    void oQueEstaEmAnaliseConta() {
+        levar(ANA, 10, Cenario.DEMORAR);
+        levar(ANA, 10, Cenario.DEMORAR);
+        assertThrows(ErroNegocio.class, () -> levar(ANA, 1, null));
+    }
+
+    /** Um contrato de IPv6 tem centenas de redes: juntas, elas levam no máximo o dobro. */
+    @Test
+    void trocarDeRedeNaMesmaVizinhancaTemFim() {
+        int levadas = 0;
+        for (int i = 0; i < 6; i++) {
+            levadas += coube(new VisitanteDTO("%064x".formatted(i), "c".repeat(64)), 10) ? 10 : 0;
+        }
+        assertEquals(40, levadas);
+        levar(BIA, 10, null);
+    }
+
     @Test
     void oPeriodoPassaEAMarcaEhApagada() {
         levar(ANA, 10, null);
         levar(ANA, 10, null);
         banco.executar("update pedido set criado_em = now() - interval '25 hours'");
         levar(ANA, 10, null);
-        assertEquals(2, pedidos.esquecerVisitantes(Duration.ofHours(24)));
-        assertEquals(10L, pedidos.unidadesDoVisitante(ANA, Duration.ofDays(30)));
+        limpar.executar();
+        assertEquals(new UnidadesLevadas(10, 10), pedidos.unidadesLevadas(new Visitante(ANA.marca(), ANA.vizinhanca()), Duration.ofDays(30)));
     }
 
     @Test
     void semMarcaValidaTodosDividemOMesmoTeto() {
         pedir(null, 10).statusCode(201);
-        pedir("marca inventada", 10).statusCode(201);
+        pedir(new VisitanteDTO("marca inventada", "b".repeat(64)), 10).statusCode(201);
         pedir(null, 1).statusCode(409).body("codigo", equalTo("TETO_DE_UNIDADES")).body("detalhe.teto", equalTo(20));
         pedir(ANA, 1).statusCode(201);
     }
 
-    private void levar(String visitante, int quantidade, Cenario cenario) {
+    private void levar(VisitanteDTO visitante, int quantidade, Cenario cenario) {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, quantidade, Loja.PRECO_CAFE);
         comprar.executar(visitante, sessao, UUID.randomUUID().toString(),
                 new CompraDTO("ana@exemplo.test", (long) quantidade * Loja.PRECO_CAFE, cenario, null));
     }
 
-    private io.restassured.response.ValidatableResponse pedir(String marca, int quantidade) {
+    private io.restassured.response.ValidatableResponse pedir(VisitanteDTO marca, int quantidade) {
         String cookie = given().contentType("application/json").body(Map.of("quantidade", quantidade)).put("/api/carrinho/itens/" + Loja.CAFE)
                 .then().statusCode(200).extract().cookie("porcia_sessao");
         var pedido = given().contentType("application/json").cookie("porcia_sessao", cookie).header("Idempotency-Key", UUID.randomUUID().toString());
-        return (marca == null ? pedido : pedido.header("X-Porcia-Visitante", marca))
+        return (marca == null ? pedido : pedido.header("X-Porcia-Visitante", marca.marca()).header("X-Porcia-Vizinhanca", marca.vizinhanca()))
                 .body(Map.of("email", "ana@exemplo.test", "totalCentavos", quantidade * Loja.PRECO_CAFE)).post("/api/pedidos").then();
     }
 

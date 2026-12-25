@@ -8,8 +8,10 @@ import porcia.pedidos.pedido.builder.PedidoBuilder;
 import porcia.pedidos.pedido.dominio.DadosDaCompra;
 import porcia.pedidos.pedido.dominio.Pedido;
 import porcia.pedidos.pedido.dominio.PedidoEmAberto;
+import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.pedido.dto.PedidoDTO;
+import porcia.pedidos.pedido.dto.VisitanteDTO;
 
 /** Primeiro reserva o estoque, depois cobra. */
 @ApplicationScoped
@@ -39,9 +41,9 @@ public class ComprarActor {
     }
 
     /** {@code visitante} vem da borda e só serve para o teto de unidades. */
-    public Resultado executar(String visitante, String sessao, String chave, CompraDTO compra) {
+    public Resultado executar(VisitanteDTO visitante, String sessao, String chave, CompraDTO compra) {
         DadosDaCompra dados = builder.dados(compra, simulacao);
-        ReservarPedidoActor.Reserva reserva = reservar.executar(visitante, sessao, chave, dados);
+        ReservarPedidoActor.Reserva reserva = reservar.executar(new Visitante(visitante.marca(), visitante.vizinhanca()), sessao, chave, dados);
         Pedido pedido = reserva.pedido();
         if (!reserva.novo()) {
             return new Resultado(builder.resposta(pedido), false);

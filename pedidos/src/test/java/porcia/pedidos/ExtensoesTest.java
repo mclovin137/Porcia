@@ -90,8 +90,8 @@ class ExtensoesTest {
         int antes = Integer.parseInt(ariel("/_cotacoes"));
         assertEquals(new Frete(1800, 4, "Rota Sul"), fretes.executar(sessao, "MG", carrinhos.ler(sessao)));
         ariel("/_estado?fora=true");
-        assertEquals("TOTAL_MUDOU", assertThrows(ErroNegocio.class, () -> comprar.executar(null, sessao, "chave-1234", para("MG", 2000))).codigo());
-        PedidoDTO p = comprar.executar(null, sessao, "chave-1234", para("MG", 3800)).pedido();
+        assertEquals("TOTAL_MUDOU", assertThrows(ErroNegocio.class, () -> comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 2000))).codigo());
+        PedidoDTO p = comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 3800)).pedido();
         assertEquals(1800, p.freteCentavos());
         assertEquals(3800, p.totalCentavos());
         assertEquals(1, Integer.parseInt(ariel("/_cotacoes")) - antes, "a compra usou a cotação guardada");
@@ -120,7 +120,7 @@ class ExtensoesTest {
     @Test
     void destinoEhExigidoEConferido() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
-        assertEquals("FALTA_DESTINO", assertThrows(ErroNegocio.class, () -> comprar.executar(null, sessao, "chave-1234", para(null, 2000))).codigo());
+        assertEquals("FALTA_DESTINO", assertThrows(ErroNegocio.class, () -> comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para(null, 2000))).codigo());
         given().queryParam("uf", "XX").get("/api/frete").then().statusCode(400);
         given().queryParam("uf", "MG").get("/api/frete").then().statusCode(422).body("codigo", equalTo("CARRINHO_VAZIO"));
         given().get("/api/carrinho").then().body("pedeFrete", equalTo(true));
@@ -150,15 +150,15 @@ class ExtensoesTest {
     void semAVezNaoCompraEUmaVezValeUmaCompra() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         filaCom(0);
-        ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(null, sessao, "chave-1234", para("MG", 3800)));
+        ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 3800)));
         assertEquals(MotivoDaRecusa.MUITAS_CHAMADAS, e.motivo());
         assertEquals(0, estoque.conferir().get(0).saldo().reservado());
         banco.executar("update fila_ritmo set medido_em = now() - interval '1 second'");
-        assertTrue(comprar.executar(null, sessao, "chave-1234", para("MG", 3800)).novo());
-        assertFalse(comprar.executar(null, sessao, "chave-1234", para("MG", 3800)).novo(), "repetir a compra não pede outra vez");
+        assertTrue(comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 3800)).novo());
+        assertFalse(comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 3800)).novo(), "repetir a compra não pede outra vez");
         filaCom(0);
         carrinhos.gravar(sessao, new ItemCarrinho(Loja.CAFE, 1, Loja.PRECO_CAFE));
-        assertEquals("FILA", assertThrows(ErroNegocio.class, () -> comprar.executar(null, sessao, "chave-5678", para("MG", 3800))).codigo());
+        assertEquals("FILA", assertThrows(ErroNegocio.class, () -> comprar.executar(Loja.VISITANTE, sessao, "chave-5678", para("MG", 3800))).codigo());
     }
 
     @Test
@@ -187,7 +187,7 @@ class ExtensoesTest {
             String chave = "chave-%04d".formatted(i);
             compras.add(() -> {
                 try {
-                    return comprar.executar(null, sessao, chave, para("MG", 3800)).novo();
+                    return comprar.executar(Loja.VISITANTE, sessao, chave, para("MG", 3800)).novo();
                 } catch (ErroNegocio e) {
                     return false;
                 }

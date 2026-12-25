@@ -3,7 +3,7 @@ import { afterEach, test } from 'node:test';
 import worker, { marcaDoVisitante, origem, rede } from './index.js';
 
 const livre = { limit: async () => ({ success: true }) };
-const env = { SEGREDO_DA_BORDA: 'segredo-da-borda-de-teste', LIMITE_DE_COMPRAS: livre, LIMITE_DE_ESCRITAS: livre, CATALOGO: 'https://catalogo.test', PEDIDOS: 'https://pedidos.test', ASSETS: { fetch: async () => new Response('página') } };
+const env = { SEGREDO_DA_BORDA: 'segredo-da-borda-de-teste', SEGREDO_DO_VISITANTE: 'segredo-do-visitante-de-teste', LIMITE_DE_COMPRAS: livre, LIMITE_DE_ESCRITAS: livre, CATALOGO: 'https://catalogo.test', PEDIDOS: 'https://pedidos.test', ASSETS: { fetch: async () => new Response('página') } };
 const original = globalThis.fetch;
 afterEach(() => { globalThis.fetch = original; });
 
@@ -85,4 +85,25 @@ test('a compra leva uma marca da rede, nunca o endereço, e o visitante não esc
   assert.notEqual(a, 'f'.repeat(64));
   assert.notEqual(c, await marcaDoVisitante('203.0.113.7', 'outro segredo'));
   assert.doesNotMatch(JSON.stringify(marcas), /203\.0\.113\.7|2001:db8/);
+});
+
+test('redes /64 do mesmo contrato têm marcas diferentes e a mesma vizinhança, que também conta as compras', async () => {
+  const idas = [];
+  const chaves = [];
+  globalThis.fetch = async (_, opcoes) => { idas.push(opcoes.headers); return new Response('{}'); };
+  const contar = { limit: async ({ key }) => { chaves.push(key); return { success: true }; } };
+  for (const ip of ['2001:db8:1:2::1', '2001:db8:1:3::1', '2001:db8:2:2::1']) {
+    await worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip } }), { ...env, LIMITE_DE_COMPRAS: contar });
+  }
+  const [a, b, c] = idas.map((h) => [h.get('x-porcia-visitante'), h.get('x-porcia-vizinhanca')]);
+  assert.notEqual(a[0], b[0]);
+  assert.equal(a[1], b[1]);
+  assert.notEqual(a[1], c[1]);
+  assert.deepEqual(chaves, ['2001:db8:1', '2001:db8:1', '2001:db8:2']);
+});
+
+test('sem o segredo do visitante a loja não vende', async () => {
+  globalThis.fetch = async () => assert.fail('não deveria chegar a pedidos');
+  const r = await worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}' }), { ...env, SEGREDO_DO_VISITANTE: undefined });
+  assert.equal(r.status, 500);
 });

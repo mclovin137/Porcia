@@ -1,5 +1,6 @@
 package porcia.pedidos.pedido.actor;
 
+import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -8,6 +9,7 @@ import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.service.PedidoService;
 
 /** Sessão nova é de graça, então o teto conta por visitante. Roda dentro da transação da reserva. */
+@Startup
 @ApplicationScoped
 public class ConferirTetoActor {
 
@@ -17,7 +19,11 @@ public class ConferirTetoActor {
     private final Duration periodo;
 
     ConferirTetoActor(PedidoDAO pedidos, PedidoService service, @ConfigProperty(name = "porcia.visitante.teto") int teto,
-                      @ConfigProperty(name = "porcia.visitante.periodo") Duration periodo) {
+                      @ConfigProperty(name = "porcia.visitante.periodo") Duration periodo,
+                      @ConfigProperty(name = "porcia.borda.exigida", defaultValue = "false") boolean lojaPublica) {
+        if (lojaPublica && (teto < 1 || !periodo.isPositive())) {
+            throw new IllegalStateException("PORCIA_VISITANTE_TETO é obrigatório na loja pública");
+        }
         this.pedidos = pedidos;
         this.service = service;
         this.teto = teto;
@@ -29,7 +35,8 @@ public class ConferirTetoActor {
         if (teto <= 0) {
             return;
         }
-        pedidos.travarVisitante(novo.visitante());
-        service.conferirTeto(novo.itens(), pedidos.unidadesDoVisitante(novo.visitante(), periodo), teto);
+        pedidos.travarVizinhanca(novo.visitante());
+        service.conferirTeto(novo.itens(), pedidos.unidadesLevadas(novo.visitante(), periodo), teto);
+        pedidos.marcar(novo.id(), novo.visitante());
     }
 }

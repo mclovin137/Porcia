@@ -94,8 +94,14 @@ O endereço serve só para o aviso. Trinta dias depois do estado final ele é ap
 
 ## 0015. Teto de unidades por visitante na loja pública
 
-O pagamento é falso, então levar o estoque inteiro não custa nada. Na loja pública, cada visitante leva no máximo 20 unidades em 24 horas (`porcia.visitante.teto`); pedido recusado ou expirado devolve o saldo. No ambiente local o teto fica desligado, porque a carga compra tudo de um endereço só.
+O pagamento é falso, então levar o estoque inteiro não custa nada. Na loja pública, cada visitante leva no máximo 20 unidades em 24 horas (`porcia.visitante.teto`); pedido recusado ou expirado devolve o saldo. Sem o teto configurado, `pedidos` não sobe na loja pública. No ambiente local ele fica desligado, porque a carga compra tudo de um endereço só.
 
-Sessão nova é de graça, por isso o visitante é a rede: o IPv4 ou o /64 em IPv6. O Worker manda a `pedidos` só um HMAC dela, e a marca é apagada depois de 24 horas. O endereço não passa por `pedidos` nem fica no banco. Sem marca válida, todos dividem um teto só.
+Sessão nova é de graça, por isso o visitante é a rede: o IPv4 ou o /64 em IPv6. Como um contrato de IPv6 pode ter centenas de redes /64, o /48 em volta também tem teto, de 40 unidades.
 
-**Limites conhecidos:** quem divide o mesmo endereço, como numa empresa ou em rede móvel, divide o teto. Quem controla muitas redes ainda soma um teto para cada uma: seriam necessárias umas 54 para levar as 1.078 unidades. Trocar `PORCIA_BORDA_SEGREDO` zera as contas.
+O Worker manda a `pedidos` só um HMAC de cada rede, com uma chave que `pedidos` não conhece. As marcas são apagadas na primeira limpeza depois de 24 horas; com o serviço dormindo, isso espera ele acordar. Sem marcas válidas, todos dividem um teto só.
+
+**Limites conhecidos:**
+
+- Quem divide o mesmo endereço, como numa empresa ou em rede móvel, divide o teto. Alguém pode gastá-lo de propósito e impedir os vizinhos de comprar por um dia.
+- Quem controla muitos endereços IPv4, por proxies, soma um teto para cada um: uns 54 levam as 1.078 unidades. Só um teto geral ou a reposição do estoque resolveria isso.
+- Trocar `SEGREDO_DO_VISITANTE` zera as contas.

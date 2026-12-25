@@ -11,11 +11,13 @@ import porcia.pedidos.estoque.dominio.ConferenciaDoEstoque;
 import porcia.pedidos.pedido.builder.PedidoBuilder;
 import porcia.pedidos.pedido.dominio.DadosDaCompra;
 import porcia.pedidos.pedido.dto.CompraDTO;
+import porcia.pedidos.pedido.dto.VisitanteDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** Prepara produto, estoque e carrinho sem passar pela rede. */
 final class Loja {
 
+    static final VisitanteDTO VISITANTE = new VisitanteDTO("v", "v");
     static final int CAFE = 101;
     static final int MEL = 102;
     static final int PRECO_CAFE = 2000;

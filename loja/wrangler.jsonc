@@ -9,5 +9,5 @@
     { "name": "LIMITE_DE_ESCRITAS", "namespace_id": "4102", "simple": { "limit": 120, "period": 60 } }
   ]
   // CATALOGO e PEDIDOS vêm no deploy, por --var: um endereço padrão aqui poderia ser de outra pessoa.
-  // SEGREDO_DA_BORDA é um secret do Worker, igual a PORCIA_BORDA_SEGREDO em pedidos.
+  // SEGREDO_DA_BORDA é um secret do Worker, igual a PORCIA_BORDA_SEGREDO em pedidos. SEGREDO_DO_VISITANTE é outro, que só o Worker conhece.
 }

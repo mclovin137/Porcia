@@ -12,6 +12,7 @@ import porcia.pedidos.pedido.dominio.DadosDaCompra;
 import porcia.pedidos.pedido.dominio.EstadoDoPedido;
 import porcia.pedidos.pedido.dominio.Pedido;
 import porcia.pedidos.pedido.dominio.PedidoGravado;
+import porcia.pedidos.pedido.dominio.UnidadesLevadas;
 import porcia.pedidos.pedido.helper.ResumoHelper;
 import porcia.pedidos.produto.dominio.ProdutoCopia;
 
@@ -41,13 +42,13 @@ public class PedidoService {
         }
     }
 
-    public void conferirTeto(List<Pedido.Item> itens, long jaLevadas, int teto) {
-        long restantes = Math.max(0, teto - jaLevadas);
+    /** A vizinhança inteira leva no máximo o dobro de um visitante. */
+    public void conferirTeto(List<Pedido.Item> itens, UnidadesLevadas levadas, int teto) {
+        long restantes = Math.max(0, Math.min(teto - levadas.peloVisitante(), 2L * teto - levadas.pelaVizinhanca()));
         if (itens.stream().mapToLong(Pedido.Item::quantidade).sum() > restantes) {
             throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "TETO_DE_UNIDADES", restantes == 0
-                    ? "Você já levou o máximo de " + teto + " unidades por dia desta loja de demonstração"
-                    : "Hoje você ainda pode levar " + restantes + " de " + teto + " unidades desta loja de demonstração",
-                    Map.of("teto", teto, "restantes", restantes));
+                    ? "Sua rede já levou o máximo de unidades por dia desta loja de demonstração"
+                    : "Hoje sua rede ainda pode levar " + restantes + " unidades desta loja de demonstração", Map.of("teto", teto, "restantes", restantes));
         }
     }
 
