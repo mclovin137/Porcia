@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.carrinho.dao;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -6,14 +6,15 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import porcia.comum.Banco;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 
-public class CarrinhosNoPostgres implements Carrinhos {
+public class CarrinhoPostgresDAO implements ICarrinhoDAO {
 
     private final Banco banco;
     private final Duration validade;
     private final Clock relogio;
 
-    public CarrinhosNoPostgres(Banco banco, Duration validade, Clock relogio) {
+    public CarrinhoPostgresDAO(Banco banco, Duration validade, Clock relogio) {
         this.banco = banco;
         this.validade = validade;
         this.relogio = relogio;

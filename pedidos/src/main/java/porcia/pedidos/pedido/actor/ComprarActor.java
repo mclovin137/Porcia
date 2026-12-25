@@ -4,10 +4,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import org.jboss.logging.Logger;
 import porcia.pedidos.Caixa;
-import porcia.pedidos.Carrinhos;
 import porcia.pedidos.Compra;
 import porcia.pedidos.Pedido;
 import porcia.pedidos.Pedidos;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.fila.actor.UsarVezActor;
 
 /** Primeiro reserva o estoque, depois cobra. */
@@ -18,11 +18,11 @@ public class ComprarActor {
 
     private final ReservarPedidoActor reservar;
     private final UsarVezActor usarVez;
-    private final Carrinhos carrinhos;
+    private final ICarrinhoDAO carrinhos;
     private final Pedidos pedidos;
     private final Caixa caixa;
 
-    ComprarActor(ReservarPedidoActor reservar, UsarVezActor usarVez, Carrinhos carrinhos, Pedidos pedidos, Caixa caixa) {
+    ComprarActor(ReservarPedidoActor reservar, UsarVezActor usarVez, ICarrinhoDAO carrinhos, Pedidos pedidos, Caixa caixa) {
         this.reservar = reservar;
         this.usarVez = usarVez;
         this.carrinhos = carrinhos;

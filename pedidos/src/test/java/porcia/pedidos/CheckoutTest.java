@@ -28,6 +28,8 @@ import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
 import porcia.comum.Nuvem;
 import porcia.comum.evento.dto.ProdutoAlterado;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
@@ -47,7 +49,7 @@ class CheckoutTest {
     @Inject
     Estoque estoque;
     @Inject
-    Carrinhos carrinhos;
+    ICarrinhoDAO carrinhos;
     @Inject
     ComprarActor comprar;
     @Inject

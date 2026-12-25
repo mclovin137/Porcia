@@ -17,6 +17,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import porcia.comum.Banco;
 import porcia.comum.Nuvem;
+import porcia.pedidos.carrinho.dao.CarrinhoDynamoDAO;
+import porcia.pedidos.carrinho.dao.CarrinhoPostgresDAO;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
@@ -30,18 +34,18 @@ class CarrinhosTest {
     @Inject
     Banco banco;
 
-    private Carrinhos em(Onde onde, Instant agora) {
+    private ICarrinhoDAO em(Onde onde, Instant agora) {
         Clock relogio = Clock.fixed(agora, ZoneOffset.UTC);
         Duration umDia = Duration.ofHours(24);
-        return onde == Onde.POSTGRES ? new CarrinhosNoPostgres(banco, umDia, relogio)
-                : new CarrinhosNoDynamo(DynamoDbClient.builder().endpointOverride(URI.create(Nuvem.endereco())).region(Region.US_EAST_1).build(),
+        return onde == Onde.POSTGRES ? new CarrinhoPostgresDAO(banco, umDia, relogio)
+                : new CarrinhoDynamoDAO(DynamoDbClient.builder().endpointOverride(URI.create(Nuvem.endereco())).region(Region.US_EAST_1).build(),
                         "porcia-carrinho", umDia, relogio);
     }
 
     @ParameterizedTest
     @EnumSource
     void guardaTrocaERemove(Onde onde) {
-        Carrinhos c = em(onde, Instant.now());
+        ICarrinhoDAO c = em(onde, Instant.now());
         String sessao = UUID.randomUUID().toString();
         c.gravar(sessao, new ItemCarrinho(10, 1, 500));
         c.gravar(sessao, new ItemCarrinho(9, 2, 300));
@@ -54,7 +58,7 @@ class CarrinhosTest {
     @ParameterizedTest
     @EnumSource
     void umaSessaoNaoVeAOutra(Onde onde) {
-        Carrinhos c = em(onde, Instant.now());
+        ICarrinhoDAO c = em(onde, Instant.now());
         String ana = UUID.randomUUID().toString();
         String bia = UUID.randomUUID().toString();
         c.gravar(ana, new ItemCarrinho(1, 1, 100));

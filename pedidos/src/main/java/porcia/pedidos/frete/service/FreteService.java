@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
-import porcia.pedidos.ItemCarrinho;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.frete.dominio.Carga;
 import porcia.pedidos.produto.dominio.ProdutoCopia;
 

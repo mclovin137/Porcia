@@ -4,18 +4,18 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
-import porcia.pedidos.Carrinhos;
-import porcia.pedidos.ItemCarrinho;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.frete.dominio.Frete;
 import porcia.pedidos.frete.dto.FreteDTO;
 
 @ApplicationScoped
 public class CotarFreteDoCarrinhoActor {
 
-    private final Carrinhos carrinhos;
+    private final ICarrinhoDAO carrinhos;
     private final CotarFreteActor cotar;
 
-    CotarFreteDoCarrinhoActor(Carrinhos carrinhos, CotarFreteActor cotar) {
+    CotarFreteDoCarrinhoActor(ICarrinhoDAO carrinhos, CotarFreteActor cotar) {
         this.carrinhos = carrinhos;
         this.cotar = cotar;
     }
