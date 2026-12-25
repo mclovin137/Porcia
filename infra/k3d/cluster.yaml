@@ -1,0 +1,18 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: porcia
+servers: 1
+agents: 0
+image: rancher/k3s:v1.34.1-k3s1
+ports:
+  # Só a própria máquina alcança a loja local.
+  - port: 127.0.0.1:8080:80
+    nodeFilters: [loadbalancer]
+options:
+  k3d:
+    wait: true
+    timeout: 180s
+    loadbalancer:
+      # O padrão, 1.024, derruba conexões bem antes dos 2.000 visitantes do teste de carga.
+      configOverrides: [settings.workerConnections=16384]

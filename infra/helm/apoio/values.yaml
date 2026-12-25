@@ -1,0 +1,13 @@
+espacoDaLoja: porcia
+postgres:
+  imagem: postgres:16-alpine
+  disco: 2Gi
+floci:
+  imagem: floci/floci:2.7.0-compat@sha256:37d3f5ecd1b47105303d609a7aa51a41a0514e0805fc5ff384733a8c2cf9e70a
+  disco: 1Gi
+mailpit:
+  imagem: axllent/mailpit:v1.27
+enderecos:
+  # Um nome como fotos.localhost faria o emulador ler "fotos" como nome do balde.
+  fotos: localhost
+  correio: correio.localhost

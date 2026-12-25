@@ -1,0 +1,19 @@
+{{- $c := dict "raiz" . "nome" "pedidos" "porta" 8082 "saude" true "recursos" .Values.pedidos.recursos "replicas" .Values.pedidos.replicas -}}
+{{- $env := printf "%s\n%s\n%s" (include "porcia.banco" $c) (include "porcia.aws" $c) (include "porcia.pedidos.env" .) -}}
+{{ include "porcia.servico" (merge (dict "env" $env) $c) }}
+{{- define "porcia.pedidos.env" -}}
+- {name: PORCIA_PAGAMENTO_URL, value: "http://pagamento"}
+- {name: QUARKUS_MAILER_HOST, value: "mailpit.{{ .Values.apoio }}"}
+- {name: PORCIA_SESSAO_SEGURA, value: {{ .Values.sessaoSegura | quote }}}
+- {name: PORCIA_RESERVA_VALIDADE, value: {{ .Values.pedidos.reserva | quote }}}
+- {name: PORCIA_FILA_ATIVA, value: {{ .Values.pedidos.fila.ativa | quote }}}
+- {name: PORCIA_FILA_POR_SEGUNDO, value: {{ .Values.pedidos.fila.porSegundo | quote }}}
+- {name: PORCIA_FRETE_ONDE, value: {{ .Values.pedidos.frete.onde }}}
+{{- if eq .Values.pedidos.frete.onde "ariel" }}
+- {name: PORCIA_FRETE_ARIEL_URL, value: {{ required "informe pedidos.frete.ariel.url" .Values.pedidos.frete.ariel.url }}}
+- name: PORCIA_FRETE_ARIEL_USUARIO
+  {{ include "porcia.segredo" (list "porcia-ariel" "usuario") }}
+- name: PORCIA_FRETE_ARIEL_SENHA
+  {{ include "porcia.segredo" (list "porcia-ariel" "senha") }}
+{{- end }}
+{{- end -}}

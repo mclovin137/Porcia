@@ -1,0 +1,26 @@
+# O cluster passa a seguir o Git: o que estiver em infra/helm/porcia na branch é o que roda. Voltar versão é reverter um commit.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: porcia
+  namespace: argocd
+spec:
+  project: porcia
+  source:
+    repoURL: https://github.com/mclovin137/Porcia.git
+    targetRevision: main
+    path: infra/helm/porcia
+  destination: {server: https://kubernetes.default.svc, namespace: porcia}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry: {limit: 5, backoff: {duration: 5s, factor: 2, maxDuration: 1m}}
+---
+# Este projeto do Argo só pode mexer no espaço da loja, a partir deste repositório, e não cria segredo.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: porcia, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/mclovin137/Porcia.git]
+  destinations: [{server: https://kubernetes.default.svc, namespace: porcia}]
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist: [{group: "", kind: Secret}]

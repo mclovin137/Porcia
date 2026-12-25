@@ -1,0 +1,4 @@
+apiVersion: v2
+name: apoio
+description: O que a Pórcia usa e não é dela, no ambiente local. PostgreSQL, emulador da AWS e caixa de e-mail de teste.
+version: 0.1.0
