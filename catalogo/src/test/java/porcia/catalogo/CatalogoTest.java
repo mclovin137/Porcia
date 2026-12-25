@@ -100,6 +100,7 @@ class CatalogoTest {
         HttpResponse<byte[]> foto = abrir(primeira);
         assertEquals(200, foto.statusCode());
         assertArrayEquals(PNG, foto.body());
+        assertEquals(403, abrir(primeira.substring(0, primeira.indexOf('?'))).statusCode(), "sem assinatura não abre");
         Thread.sleep(4500);
         assertEquals(403, abrir(primeira).statusCode(), "o endereço antigo tem de vencer");
         assertEquals(200, abrir(fotoNaVitrine()).statusCode(), "a vitrine já oferece um endereço novo");
@@ -167,7 +168,7 @@ class CatalogoTest {
 
     @Test
     void fotoEstaticaNaoVence() {
-        assertEquals("/fotos/produtos/1/a.webp", new FotosEstaticas("/fotos/").endereco("produtos/1/a.webp"));
+        assertEquals("/fotos/a.webp", new FotosEstaticas("/fotos/").endereco("produtos/1/a.webp"));
         given().get("/api/produtos").then().header("Cache-Control", startsWith("private"));
     }
 }

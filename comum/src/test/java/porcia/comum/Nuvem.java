@@ -27,7 +27,8 @@ public class Nuvem implements QuarkusTestResourceLifecycleManager {
 
     @SuppressWarnings("resource")
     private final GenericContainer<?> floci = new GenericContainer<>(IMAGEM).withExposedPorts(PORTA).withEnv("FLOCI_AUTH_VALIDATE_SIGNATURES", "true")
-            .withEnv("FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED", "true").withCopyFileToContainer(MountableFile.forHostPath(raiz().resolve("infra/aws")), PASTA)
+            .withEnv("FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED", "true").withEnv("FLOCI_SERVICES_S3_ENFORCE_AUTH", "true")
+            .withCopyFileToContainer(MountableFile.forHostPath(raiz().resolve("infra/aws")), PASTA)
             .waitingFor(Wait.forHttp("/_floci/health"));
     private String servico = "catalogo";
 

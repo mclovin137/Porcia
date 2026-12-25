@@ -1,0 +1,12 @@
+global: {scrape_interval: 5s}
+scrape_configs:
+  - job_name: porcia
+    metrics_path: /q/metrics
+    kubernetes_sd_configs: [{role: pod, namespaces: {names: [porcia]}}]
+    relabel_configs:
+      - {source_labels: [__meta_kubernetes_pod_annotation_porcia_metricas], action: keep, regex: "9000"}
+      # O pod declara várias portas; a de métricas é sempre a 9000.
+      - {source_labels: [__meta_kubernetes_pod_ip], target_label: __address__, replacement: "$1:9000"}
+      - {source_labels: [__meta_kubernetes_pod_label_app], target_label: app}
+      - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+rule_files: [/etc/prometheus/alertas.yml]

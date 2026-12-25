@@ -1,18 +1,18 @@
 package porcia.pedidos;
 
+import jakarta.inject.Provider;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
 import jakarta.ws.rs.core.Cookie;
 import jakarta.ws.rs.core.NewCookie;
-import jakarta.ws.rs.ext.Provider;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-@Provider
+@jakarta.ws.rs.ext.Provider
 @ComSessao
 class PortaDaSessao implements ContainerRequestFilter, ContainerResponseFilter {
 
@@ -23,9 +23,9 @@ class PortaDaSessao implements ContainerRequestFilter, ContainerResponseFilter {
 
     private final SecureRandom sorteio = new SecureRandom();
     private final Sessao sessao;
-    private final boolean segura;
+    private final Provider<Boolean> segura;
 
-    PortaDaSessao(Sessao sessao, @ConfigProperty(name = "porcia.sessao.segura") boolean segura) {
+    PortaDaSessao(Sessao sessao, @ConfigProperty(name = "porcia.sessao.segura") Provider<Boolean> segura) {
         this.sessao = sessao;
         this.segura = segura;
     }
@@ -49,7 +49,7 @@ class PortaDaSessao implements ContainerRequestFilter, ContainerResponseFilter {
         resposta.getHeaders().putSingle("Cache-Control", "no-store");
         if (pedido.getProperty(NOVA) instanceof String nova) {
             resposta.getHeaders().add("Set-Cookie", new NewCookie.Builder(COOKIE).value(nova).path("/api").maxAge(TRINTA_DIAS).httpOnly(true)
-                    .secure(segura).sameSite(NewCookie.SameSite.LAX).build());
+                    .secure(segura.get()).sameSite(NewCookie.SameSite.LAX).build());
         }
     }
 }

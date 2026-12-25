@@ -1,0 +1,4 @@
+apiVersion: v2
+name: painel
+description: Prometheus e Grafana da loja local, com o painel da Black Friday.
+version: 0.1.0

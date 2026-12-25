@@ -64,6 +64,8 @@ class CaixaTest {
     MockMailbox caixaPostal;
     @Inject
     ObjectMapper json;
+    @Inject
+    Medidas medidas;
 
     private String sessao;
 
@@ -255,5 +257,13 @@ class CaixaTest {
         } finally {
             servidor.stop(0);
         }
+    }
+
+    @Test
+    void medidasMostramOQueEstaParado() {
+        reservado(null);
+        medidas.medir();
+        given().baseUri("http://localhost:" + org.eclipse.microprofile.config.ConfigProvider.getConfig().getValue("quarkus.management.test-port", Integer.class))
+                .get("/q/metrics").then().statusCode(200).body(org.hamcrest.Matchers.containsString("porcia_pedidos_em_aberto 1.0"));
     }
 }
