@@ -13,6 +13,6 @@ import porcia.pedidos.frete.dto.FormatoDaUf;
  * {@code cenario} escolhe a resposta do pagamento falso, e {@code uf} é o
  * destino, exigido só com o frete ligado.
  */
-record Compra(@NotBlank @Email @Size(max = 200) String email, @Min(1) long totalCentavos, Cenario cenario,
+public record Compra(@NotBlank @Email @Size(max = 200) String email, @Min(1) long totalCentavos, Cenario cenario,
               @Pattern(regexp = FormatoDaUf.REGEX) String uf) {
 }

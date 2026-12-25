@@ -12,6 +12,8 @@ import java.util.UUID;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.RestResponse;
 import porcia.comum.ErroNegocio;
+import porcia.pedidos.pedido.actor.ComprarActor;
+import porcia.pedidos.pedido.actor.ReservarPedidoActor;
 import porcia.pedidos.sessao.rest.ComSessao;
 import porcia.pedidos.sessao.rest.Sessao;
 
@@ -20,13 +22,13 @@ import porcia.pedidos.sessao.rest.Sessao;
 class PedidosApi {
 
     private final Sessao sessao;
-    private final Checkout checkout;
+    private final ComprarActor comprar;
     private final Pedidos pedidos;
     private final boolean simulacao;
 
-    PedidosApi(Sessao sessao, Checkout checkout, Pedidos pedidos, @ConfigProperty(name = "porcia.pagamento.simulacao") boolean simulacao) {
+    PedidosApi(Sessao sessao, ComprarActor comprar, Pedidos pedidos, @ConfigProperty(name = "porcia.pagamento.simulacao") boolean simulacao) {
         this.sessao = sessao;
-        this.checkout = checkout;
+        this.comprar = comprar;
         this.pedidos = pedidos;
         this.simulacao = simulacao;
     }
@@ -35,7 +37,8 @@ class PedidosApi {
     @POST
     public RestResponse<Pedido> comprar(@HeaderParam("Idempotency-Key") @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{8,64}") String chave,
                                         @Valid @NotNull Compra compra) {
-        Checkout.Resultado r = checkout.comprar(sessao.id(), chave, simulacao ? compra : new Compra(compra.email(), compra.totalCentavos(), null, compra.uf()));
+        Compra aceita = simulacao ? compra : new Compra(compra.email(), compra.totalCentavos(), null, compra.uf());
+        ReservarPedidoActor.Resultado r = comprar.executar(sessao.id(), chave, aceita);
         return RestResponse.status(r.novo() ? RestResponse.Status.CREATED : RestResponse.Status.OK, r.pedido());
     }
 

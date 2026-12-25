@@ -17,7 +17,7 @@ import porcia.pedidos.pagamento.integracao.IPagamento;
 
 /** Leva o pedido reservado até um estado final. Nenhuma chamada ao pagamento acontece com transação aberta. */
 @ApplicationScoped
-class Caixa {
+public class Caixa {
 
     private static final Logger REGISTRO = Logger.getLogger(Caixa.class);
     private static final int LOTE = 50;
@@ -41,7 +41,7 @@ class Caixa {
     }
 
     /** Chamado enquanto a pessoa espera. Sem resposta clara, o pedido fica em análise e a rotina termina o trabalho. */
-    void cobrar(Pedidos.EmAberto p) {
+    public void cobrar(Pedidos.EmAberto p) {
         try {
             concluir(p.id(), cobrador.cobrar(p.id(), p.totalCentavos(), p.cenario()));
         } catch (PagamentoSemResposta | FaultToleranceException e) {
