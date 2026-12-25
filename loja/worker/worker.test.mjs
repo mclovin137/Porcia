@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import worker, { origem } from './index.js';
+import worker, { origem, rede } from './index.js';
 
 const livre = { limit: async () => ({ success: true }) };
 const env = { SEGREDO_DA_BORDA: 'segredo-da-borda-de-teste', LIMITE_DE_COMPRAS: livre, LIMITE_DE_ESCRITAS: livre, CATALOGO: 'https://catalogo.test', PEDIDOS: 'https://pedidos.test', ASSETS: { fetch: async () => new Response('página') } };
@@ -64,4 +64,11 @@ test('a configuração não traz endereço fixo de serviço', async () => {
   for (const arquivo of ['../wrangler.jsonc', '../../render.yaml']) {
     assert.doesNotMatch(await readFile(new URL(arquivo, import.meta.url), 'utf8'), /https:\/\/[a-z-]+\.onrender\.com/, arquivo);
   }
+});
+
+test('endereços IPv6 da mesma rede dividem a conta', () => {
+  assert.equal(rede('2001:db8:1:2::1'), rede('2001:0DB8:1:2:ffff:1:2:3'));
+  assert.equal(rede('2001:db8::1'), '2001:db8:0:0');
+  assert.notEqual(rede('2001:db8:1:2::1'), rede('2001:db8:1:3::1'));
+  assert.equal(rede('203.0.113.7'), '203.0.113.7');
 });

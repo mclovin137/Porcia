@@ -79,10 +79,10 @@ public class PedidoDAO {
         return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(PedidoGravado::pedido);
     }
 
-    /** O pedido continua inteiro para a conta do estoque; só deixa de apontar para uma pessoa. */
+    /** O pedido continua inteiro para a conta do estoque; só deixa de apontar para uma pessoa. O resumo sai junto: com ele daria para confirmar um palpite. */
     public int esquecerEmails(Duration idade) {
         return banco.executar("""
-                update pedido set email = ''
+                update pedido set email = '', resumo = ''
                  where email <> '' and estado in ('CONFIRMADO', 'RECUSADO', 'EXPIRADO') and alterado_em < now() - make_interval(secs => ?)
                    and (estado <> 'CONFIRMADO' or exists (select 1 from aviso where pedido_id = pedido.id and enviado_em is not null))""",
                 (double) idade.toSeconds());
