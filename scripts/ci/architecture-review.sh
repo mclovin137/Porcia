@@ -13,6 +13,6 @@ done
 if grep -rnE 'import (static )?porcia\.(pedidos|pagamento)\b' catalogo/src comum/src; then echo "catálogo e comum não conhecem pedidos nem pagamento" >&2; falhas=1; fi
 if grep -rnE 'import (static )?porcia\.(catalogo|pagamento\.api)\b' pedidos/src; then echo "pedidos não conhece o catálogo nem o serviço de pagamento" >&2; falhas=1; fi
 # A conta do estoque tem um dono só.
-if grep -rnE '(update|insert into|delete from) estoque' pedidos/src/main --include='*.java' | grep -v '/Estoque.java:'; then echo "só Estoque.java escreve na tabela estoque" >&2; falhas=1; fi
+if grep -rnE '(update|insert into|delete from) estoque' pedidos/src/main --include='*.java' | grep -v '/EstoqueDAO.java:'; then echo "só EstoqueDAO.java escreve na tabela estoque" >&2; falhas=1; fi
 [ "$falhas" = 0 ] && echo "fronteiras ok"
 exit "$falhas"

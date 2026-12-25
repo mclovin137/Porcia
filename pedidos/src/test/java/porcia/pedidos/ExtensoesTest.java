@@ -22,6 +22,7 @@ import porcia.comum.MotivoDaRecusa;
 import porcia.comum.Nuvem;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
+import porcia.pedidos.estoque.dao.EstoqueDAO;
 import porcia.pedidos.fila.actor.ConsultarLugarActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
 import porcia.pedidos.frete.dominio.Carga;
@@ -42,7 +43,7 @@ class ExtensoesTest {
     @Inject
     AtualizarCopiaActor catalogo;
     @Inject
-    Estoque estoque;
+    EstoqueDAO estoque;
     @Inject
     ICarrinhoDAO carrinhos;
     @Inject
@@ -144,7 +145,7 @@ class ExtensoesTest {
         filaCom(0);
         ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(sessao, "chave-1234", para("MG", 3800)));
         assertEquals(MotivoDaRecusa.MUITAS_CHAMADAS, e.motivo());
-        assertEquals(0, estoque.conferir().get(0).reservado());
+        assertEquals(0, estoque.conferir().get(0).saldo().reservado());
         banco.executar("update fila_ritmo set medido_em = now() - interval '1 second'");
         assertTrue(comprar.executar(sessao, "chave-1234", para("MG", 3800)).novo());
         assertFalse(comprar.executar(sessao, "chave-1234", para("MG", 3800)).novo(), "repetir a compra não pede outra vez");

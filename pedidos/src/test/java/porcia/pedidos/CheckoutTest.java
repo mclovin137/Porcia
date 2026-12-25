@@ -30,6 +30,10 @@ import porcia.comum.Nuvem;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
+import porcia.pedidos.estoque.actor.DefinirEstoqueActor;
+import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dominio.ConferenciaDoEstoque;
+import porcia.pedidos.estoque.dominio.SaldoDoEstoque;
 import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
@@ -47,7 +51,9 @@ class CheckoutTest {
     @Inject
     AtualizarCopiaActor catalogo;
     @Inject
-    Estoque estoque;
+    EstoqueDAO estoque;
+    @Inject
+    DefinirEstoqueActor definirEstoque;
     @Inject
     ICarrinhoDAO carrinhos;
     @Inject
@@ -103,8 +109,8 @@ class CheckoutTest {
         }
         assertEquals(50, criados);
         assertEquals(450, esgotados, "toda recusa é um 'esgotado', nunca um erro 500");
-        assertEquals(new Estoque.Conferencia(Loja.CAFE, 50, 0, 0, 50, 0, 50, true), estoque.conferir().get(0));
-        assertEquals(new Estoque.Conferencia(Loja.MEL, 50, 0, 0, 50, 0, 50, true), estoque.conferir().get(1));
+        assertEquals(new ConferenciaDoEstoque(new SaldoDoEstoque(Loja.CAFE, 50, 0, 0, 50), 0, 50, true), estoque.conferir().get(0));
+        assertEquals(new ConferenciaDoEstoque(new SaldoDoEstoque(Loja.MEL, 50, 0, 0, 50), 0, 50, true), estoque.conferir().get(1));
         assertEquals(0, banco.buscar("select deadlocks from pg_stat_database where datname = current_database()", r -> r.getInt(1)).orElseThrow());
     }
 
@@ -120,7 +126,7 @@ class CheckoutTest {
         }
         assertEquals(1, ids.size());
         assertEquals(1, novos);
-        assertEquals(2, estoque.conferir().get(0).vendido());
+        assertEquals(2, estoque.conferir().get(0).saldo().vendido());
         assertTrue(carrinhos.ler(sessao).isEmpty());
     }
 
@@ -150,7 +156,7 @@ class CheckoutTest {
         long total = 3L * Loja.PRECO_CAFE + Loja.PRECO_MEL;
         ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(sessao, CHAVE, Loja.compra(total)));
         assertEquals("ESGOTADO", e.codigo());
-        assertEquals(0, estoque.conferir().get(0).reservado());
+        assertEquals(0, estoque.conferir().get(0).saldo().reservado());
         assertEquals(2, carrinhos.ler(sessao).size());
         estoque.definirInicial(Loja.MEL, 1);
         assertTrue(comprar.executar(sessao, CHAVE, Loja.compra(total)).novo());
@@ -194,8 +200,8 @@ class CheckoutTest {
     @Test
     void estoqueSoDiminuiAteOQueJaSaiu() {
         reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 5, Loja.PRECO_CAFE), CHAVE, Loja.compra(10_000));
-        assertEquals(new Estoque.Linha(Loja.CAFE, 5, 0, 5, 0), estoque.definirInicial(Loja.CAFE, 5));
-        assertEquals("ESTOQUE_JA_SAIU", assertThrows(ErroNegocio.class, () -> estoque.definirInicial(Loja.CAFE, 4)).codigo());
+        assertEquals(new SaldoDoEstoque(Loja.CAFE, 5, 0, 5, 0), estoque.definirInicial(Loja.CAFE, 5).orElseThrow());
+        assertEquals("ESTOQUE_JA_SAIU", assertThrows(ErroNegocio.class, () -> definirEstoque.executar(Loja.CAFE, 4)).codigo());
     }
 
     @Test
