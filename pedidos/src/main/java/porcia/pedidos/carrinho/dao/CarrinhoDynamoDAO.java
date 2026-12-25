@@ -1,22 +1,23 @@
-package porcia.pedidos;
+package porcia.pedidos.carrinho.dao;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 /** Uma linha por produto: duas abas mexendo no mesmo carrinho não apagam a mudança uma da outra. */
-public class CarrinhosNoDynamo implements Carrinhos {
+public class CarrinhoDynamoDAO implements ICarrinhoDAO {
 
     private final DynamoDbClient dynamo;
     private final String tabela;
     private final Duration validade;
     private final Clock relogio;
 
-    public CarrinhosNoDynamo(DynamoDbClient dynamo, String tabela, Duration validade, Clock relogio) {
+    public CarrinhoDynamoDAO(DynamoDbClient dynamo, String tabela, Duration validade, Clock relogio) {
         this.dynamo = dynamo;
         this.tabela = tabela;
         this.validade = validade;

@@ -20,6 +20,8 @@ import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.comum.Nuvem;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.fila.actor.ConsultarLugarActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
 import porcia.pedidos.frete.dominio.Carga;
@@ -42,7 +44,7 @@ class ExtensoesTest {
     @Inject
     Estoque estoque;
     @Inject
-    Carrinhos carrinhos;
+    ICarrinhoDAO carrinhos;
     @Inject
     ComprarActor comprar;
     @Inject

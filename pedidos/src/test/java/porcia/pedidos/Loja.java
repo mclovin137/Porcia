@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.UUID;
 import porcia.comum.Banco;
 import porcia.comum.evento.dto.ProdutoAlterado;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** Prepara produto, estoque e carrinho sem passar pela rede. */
@@ -31,7 +33,7 @@ final class Loja {
     }
 
     /** Devolve a sessão com um carrinho de um produto. */
-    static String sessaoCom(Carrinhos carrinhos, long produto, int quantidade, int preco) {
+    static String sessaoCom(ICarrinhoDAO carrinhos, long produto, int quantidade, int preco) {
         String sessao = UUID.randomUUID().toString();
         carrinhos.gravar(sessao, new ItemCarrinho(produto, quantidade, preco));
         return sessao;

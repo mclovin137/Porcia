@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.util.List;
 import org.jboss.logging.Logger;
-import porcia.pedidos.ItemCarrinho;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.configuracao.ConfiguracaoDoFrete;
 import porcia.pedidos.frete.dao.FreteDAO;
 import porcia.pedidos.frete.dominio.Carga;

@@ -13,12 +13,12 @@ import porcia.comum.evento.integracao.IPublicador;
 import porcia.comum.evento.integracao.PublicadorSqs;
 import porcia.pagamento.cobranca.actor.CancelarCobrancaActor;
 import porcia.pagamento.cobranca.actor.CobrarActor;
-import porcia.pedidos.Carrinhos;
-import porcia.pedidos.CarrinhosNoDynamo;
-import porcia.pedidos.CarrinhosNoPostgres;
 import porcia.pedidos.aviso.integracao.CorreioSimulado;
 import porcia.pedidos.aviso.integracao.CorreioSmtp;
 import porcia.pedidos.aviso.integracao.ICorreio;
+import porcia.pedidos.carrinho.dao.CarrinhoDynamoDAO;
+import porcia.pedidos.carrinho.dao.CarrinhoPostgresDAO;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.evento.actor.TratarEventoActor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
 import porcia.pedidos.frete.integracao.ITransporte;
@@ -63,12 +63,12 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    Carrinhos carrinhos(@ConfigProperty(name = "porcia.carrinho.onde") String onde, @ConfigProperty(name = "porcia.carrinho.tabela") String tabela,
+    ICarrinhoDAO carrinhos(@ConfigProperty(name = "porcia.carrinho.onde") String onde, @ConfigProperty(name = "porcia.carrinho.tabela") String tabela,
                         @ConfigProperty(name = "porcia.carrinho.validade") Duration validade, Banco banco, Clock relogio) {
         return switch (onde) {
-            case "dynamodb" -> new CarrinhosNoDynamo(DynamoDbClient.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
+            case "dynamodb" -> new CarrinhoDynamoDAO(DynamoDbClient.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
                     .httpClientBuilder(Apache5HttpClient.builder().maxConnections(CONEXOES)).build(), tabela, validade, relogio);
-            case "postgres" -> new CarrinhosNoPostgres(banco, validade, relogio);
+            case "postgres" -> new CarrinhoPostgresDAO(banco, validade, relogio);
             default -> throw new IllegalArgumentException("porcia.carrinho.onde desconhecido: " + onde);
         };
     }

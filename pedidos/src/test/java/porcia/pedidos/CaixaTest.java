@@ -40,6 +40,8 @@ import porcia.comum.evento.dto.Evento;
 import porcia.pagamento.cobranca.actor.CobrarActor;
 import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pagamento.cobranca.dominio.Situacao;
+import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
+import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.evento.actor.TratarEventoActor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
 import porcia.pedidos.medida.actor.MedirPendenciasActor;
@@ -66,7 +68,7 @@ class CaixaTest {
     @Inject
     Estoque estoque;
     @Inject
-    Carrinhos carrinhos;
+    ICarrinhoDAO carrinhos;
     @Inject
     ComprarActor comprar;
     @Inject
