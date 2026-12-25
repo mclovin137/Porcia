@@ -50,6 +50,7 @@ import porcia.pedidos.pagamento.integracao.PagamentoHttp;
 import porcia.pedidos.pagamento.integracao.TentativaDeCobranca;
 import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
+import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 import porcia.pedidos.sessao.rest.PortaDaSessao;
 import porcia.pedidos.sessao.rest.Sessao;
 
@@ -61,7 +62,7 @@ class CaixaTest {
     @Inject
     Banco banco;
     @Inject
-    CopiaDoCatalogo catalogo;
+    AtualizarCopiaActor catalogo;
     @Inject
     Estoque estoque;
     @Inject

@@ -27,6 +27,7 @@ import porcia.pedidos.frete.dominio.Frete;
 import porcia.pedidos.frete.integracao.ITransporte;
 import porcia.pedidos.frete.integracao.TransportePorTabela;
 import porcia.pedidos.pedido.actor.ComprarActor;
+import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** Etapa 7: fila de entrada e frete pelo Ariel, os dois ligados. */
 @QuarkusTest
@@ -37,7 +38,7 @@ class ExtensoesTest {
     @Inject
     Banco banco;
     @Inject
-    CopiaDoCatalogo catalogo;
+    AtualizarCopiaActor catalogo;
     @Inject
     Estoque estoque;
     @Inject

@@ -8,8 +8,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.pedidos.ItemCarrinho;
-import porcia.pedidos.ProdutoCopia;
 import porcia.pedidos.frete.dominio.Carga;
+import porcia.pedidos.produto.dominio.ProdutoCopia;
 
 @ApplicationScoped
 public class FreteService {
