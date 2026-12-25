@@ -13,7 +13,8 @@ import porcia.pagamento.Cenario;
 @ApplicationScoped
 class Pedidos {
 
-    private static final String COLUNAS = "select id, estado, total_centavos, validade, criado_em, resumo, (select enviado_em from aviso where pedido_id = pedido.id) from pedido ";
+    private static final String COLUNAS = "select id, estado, total_centavos, validade, criado_em, resumo, frete_centavos, "
+            + "(select enviado_em from aviso where pedido_id = pedido.id) from pedido ";
 
     /** Um pedido já gravado e o resumo do que foi pedido com aquela chave. */
     record Gravado(Pedido pedido, String resumo) {
@@ -33,12 +34,12 @@ class Pedidos {
      * Falso se a chave já tem pedido. Quando duas chamadas chegam juntas, a segunda espera aqui a primeira terminar: se ela gravou, devolve falso; se
      * desistiu (esgotado), a segunda segue.
      */
-    boolean criar(UUID id, String sessao, String chave, String resumo, Compra compra, long total, OffsetDateTime validade) {
+    boolean criar(UUID id, String sessao, String chave, String resumo, Compra compra, long frete, long total, OffsetDateTime validade) {
         return banco.executar("""
-                insert into pedido (id, sessao, chave, resumo, estado, email, cenario, total_centavos, validade)
-                values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?)
+                insert into pedido (id, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
+                values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
                 on conflict on constraint pedido_unico_por_chave do nothing""", id, sessao, chave, resumo, compra.email(),
-                compra.cenario() == null ? null : compra.cenario().name(), total, validade) == 1;
+                compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), frete, total, validade) == 1;
     }
 
     void incluir(UUID pedido, Pedido.Item item) {
@@ -79,15 +80,15 @@ class Pedidos {
     }
 
     private Gravado ler(ResultSet r) throws SQLException {
-        return new Gravado(new Pedido(r.getObject(1, UUID.class), Estado.valueOf(r.getString(2)), List.of(), r.getLong(3),
+        return new Gravado(new Pedido(r.getObject(1, UUID.class), Estado.valueOf(r.getString(2)), List.of(), r.getLong(7), r.getLong(3),
                 r.getObject(4, OffsetDateTime.class).toInstant(), r.getObject(5, OffsetDateTime.class).toInstant(),
-                r.getObject(7) == null ? null : r.getObject(7, OffsetDateTime.class).toInstant()), r.getString(6));
+                r.getObject(8) == null ? null : r.getObject(8, OffsetDateTime.class).toInstant()), r.getString(6));
     }
 
     private Gravado comItens(Gravado g) {
         Pedido p = g.pedido();
         List<Pedido.Item> itens = banco.listar("select produto_id, nome, quantidade, preco_centavos from pedido_item where pedido_id = ? order by produto_id",
                 r -> new Pedido.Item(r.getLong(1), r.getString(2), r.getInt(3), r.getInt(4)), p.id());
-        return new Gravado(new Pedido(p.id(), p.estado(), itens, p.totalCentavos(), p.validade(), p.criadoEm(), p.avisadoEm()), g.resumo());
+        return new Gravado(new Pedido(p.id(), p.estado(), itens, p.freteCentavos(), p.totalCentavos(), p.validade(), p.criadoEm(), p.avisadoEm()), g.resumo());
     }
 }

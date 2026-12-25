@@ -33,15 +33,19 @@ class Checkout {
     private final Estoque estoque;
     private final Pedidos pedidos;
     private final Caixa caixa;
+    private final Fila fila;
+    private final Fretes fretes;
     private final Duration validade;
 
-    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Caixa caixa,
+    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Caixa caixa, Fila fila, Fretes fretes,
              @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
         this.estoque = estoque;
         this.pedidos = pedidos;
         this.caixa = caixa;
+        this.fila = fila;
+        this.fretes = fretes;
         this.validade = validade;
     }
 
@@ -50,6 +54,7 @@ class Checkout {
         if (!r.novo()) {
             return r;
         }
+        fila.usarVez(sessao);
         esvaziar(sessao, r.pedido().itens());
         caixa.cobrar(new Pedidos.EmAberto(r.pedido().id(), r.pedido().totalCentavos(), compra.cenario(), false));
         return new Resultado(pedidos.daSessao(r.pedido().id(), sessao).orElseThrow(), true);
@@ -66,11 +71,13 @@ class Checkout {
             // A chamada gêmea pode ter terminado e esvaziado o carrinho entre as duas leituras acima.
             return repetido(sessao, chave, resumo).orElseThrow(() -> new ErroNegocio(422, "CARRINHO_VAZIO", "O carrinho está vazio ou venceu"));
         }
+        fila.exigirVez(sessao);
         List<Pedido.Item> itens = comPrecoAtual(carrinho);
-        conferirTotal(itens, compra.totalCentavos());
+        long frete = fretes.cotar(sessao, compra.uf(), carrinho).centavos();
+        conferirTotal(total(itens) + frete, compra.totalCentavos());
 
         UUID id = UUID.randomUUID();
-        boolean criado = QuarkusTransaction.requiringNew().call(() -> reservar(id, sessao, chave, resumo, compra, itens));
+        boolean criado = QuarkusTransaction.requiringNew().call(() -> reservar(id, sessao, chave, resumo, compra, frete, itens));
         Pedido pedido = pedidos.porChave(sessao, chave).map(g -> conferirResumo(g, resumo)).orElseThrow();
         return new Resultado(pedido, criado);
     }
@@ -87,8 +94,8 @@ class Checkout {
     }
 
     /** Os itens vêm na ordem do id do produto, e é essa ordem que impede dois pedidos de travarem um ao outro. */
-    private boolean reservar(UUID id, String sessao, String chave, String resumo, Compra compra, List<Pedido.Item> itens) {
-        if (!pedidos.criar(id, sessao, chave, resumo, compra, total(itens), OffsetDateTime.now().plus(validade))) {
+    private boolean reservar(UUID id, String sessao, String chave, String resumo, Compra compra, long frete, List<Pedido.Item> itens) {
+        if (!pedidos.criar(id, sessao, chave, resumo, compra, frete, total(itens) + frete, OffsetDateTime.now().plus(validade))) {
             return false;
         }
         for (Pedido.Item item : itens) {
@@ -115,8 +122,7 @@ class Checkout {
     }
 
     /** Nunca cobra um valor que a pessoa não viu. */
-    private static void conferirTotal(List<Pedido.Item> itens, long aceito) {
-        long atual = total(itens);
+    private static void conferirTotal(long atual, long aceito) {
         if (atual != aceito) {
             throw new ErroNegocio(409, "TOTAL_MUDOU", "O total mudou desde que você abriu o carrinho", Map.of("totalCentavos", atual));
         }
@@ -137,7 +143,7 @@ class Checkout {
 
     private static String resumir(Compra c) {
         try {
-            byte[] conteudo = (c.email() + "\n" + c.totalCentavos() + "\n" + c.cenario()).getBytes(StandardCharsets.UTF_8);
+            byte[] conteudo = (c.email() + "\n" + c.totalCentavos() + "\n" + c.cenario() + "\n" + c.uf()).getBytes(StandardCharsets.UTF_8);
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(conteudo));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

@@ -26,10 +26,12 @@ class Avisos {
             }
             throw new IllegalStateException("outro processo está enviando o aviso do pedido " + pedido);
         }
-        record Destino(String email, long total) {
+        record Destino(String email, long frete, long total) {
         }
-        Destino d = banco.buscar("select email, total_centavos from pedido where id = ?", r -> new Destino(r.getString(1), r.getLong(2)), pedido).orElseThrow();
-        correio.confirmar(pedido, d.email(), "Seu pedido na Pórcia foi confirmado", texto(pedido, d.total()));
+        Destino d = banco.buscar("select email, frete_centavos, total_centavos from pedido where id = ?",
+                r -> new Destino(r.getString(1), r.getLong(2), r.getLong(3)),
+                pedido).orElseThrow();
+        correio.confirmar(pedido, d.email(), "Seu pedido na Pórcia foi confirmado", texto(pedido, d.frete(), d.total()));
         banco.executar("update aviso set enviado_em = now() where pedido_id = ?", pedido);
     }
 
@@ -44,10 +46,13 @@ class Avisos {
         return banco.buscar("select 1 from aviso where pedido_id = ? and enviado_em is not null", r -> true, pedido).isPresent();
     }
 
-    private String texto(UUID pedido, long total) {
+    private String texto(UUID pedido, long frete, long total) {
         StringBuilder t = new StringBuilder("Olá! O pagamento foi aprovado e o pedido ").append(pedido).append(" está confirmado.\n\n");
         banco.listar("select quantidade, nome, preco_centavos from pedido_item where pedido_id = ? order by produto_id",
                 r -> r.getInt(1) + " x " + r.getString(2) + ", " + reais((long) r.getInt(1) * r.getInt(3)), pedido).forEach(l -> t.append(l).append('\n'));
+        if (frete > 0) {
+            t.append("Frete, ").append(reais(frete)).append('\n');
+        }
         return t.append("\nTotal: ").append(reais(total)).append("\n\nA Pórcia é um projeto de estudo: nada foi cobrado e nada será entregue.\n").toString();
     }
 

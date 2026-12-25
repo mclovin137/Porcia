@@ -119,7 +119,7 @@ class CheckoutTest {
     void mesmaChaveComOutroConteudoEhRecusada() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         checkout.comprar(sessao, CHAVE, Loja.compra(Loja.PRECO_CAFE));
-        ErroNegocio e = assertThrows(ErroNegocio.class, () -> checkout.comprar(sessao, CHAVE, new Compra("outra@exemplo.test", Loja.PRECO_CAFE, null)));
+        ErroNegocio e = assertThrows(ErroNegocio.class, () -> checkout.comprar(sessao, CHAVE, new Compra("outra@exemplo.test", Loja.PRECO_CAFE, null, null)));
         assertEquals("CHAVE_REUTILIZADA", e.codigo());
     }
 

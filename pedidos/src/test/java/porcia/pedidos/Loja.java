@@ -37,7 +37,7 @@ final class Loja {
     }
 
     static Compra compra(long total) {
-        return new Compra("ana@exemplo.test", total, null);
+        return new Compra("ana@exemplo.test", total, null, null);
     }
 
     static void conferir(Estoque estoque) {

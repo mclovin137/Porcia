@@ -46,7 +46,8 @@ class CarrinhoApiTest {
     }
 
     static String novaSessao() {
-        return given().get("/api/carrinho").then().statusCode(200).header("Set-Cookie", containsString("HttpOnly")).header("Set-Cookie", containsString("Secure"))
+        return given().get("/api/carrinho").then().statusCode(200).header("Set-Cookie", containsString("HttpOnly"))
+                .header("Set-Cookie", containsString("Secure"))
                 .extract().header("Set-Cookie").split("[=;]")[1];
     }
 
