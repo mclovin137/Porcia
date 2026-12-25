@@ -16,7 +16,7 @@ services:
       - {key: PORCIA_ADMIN_TOKEN, sync: false}
       - {key: PORCIA_FOTOS_ORIGEM, value: estaticas}
       - {key: PORCIA_EVENTOS_DESTINO, value: http}
-      - {key: PORCIA_EVENTOS_URL, value: https://porcia-pedidos.onrender.com/interno/eventos}
+      - {key: PORCIA_EVENTOS_URL, sync: false}
       - {key: PORCIA_EVENTOS_TOKEN, sync: false}
       - {key: PORCIA_EVENTOS_INTERVALO, value: 5s}
       - {key: QUARKUS_DATASOURCE_JDBC_MAX_SIZE, value: "5"}
@@ -34,6 +34,7 @@ services:
       - {key: PORCIA_BANCO_SENHA, sync: false}
       - {key: PORCIA_ADMIN_TOKEN, sync: false}
       - {key: PORCIA_EVENTOS_TOKEN, sync: false}
+      - {key: PORCIA_BORDA_SEGREDO, sync: false}
       - {key: PORCIA_CARRINHO_ONDE, value: postgres}
       - {key: PORCIA_EVENTOS_DESTINO, value: direto}
       - {key: PORCIA_PAGAMENTO_ONDE, value: embutido}
