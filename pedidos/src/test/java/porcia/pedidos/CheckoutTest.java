@@ -154,7 +154,7 @@ class CheckoutTest {
         catalogo.aplicar(new ProdutoAlterado(Loja.CAFE, System.nanoTime(), "Café", 9900, 500, 700, true));
         ErroNegocio e = assertThrows(ErroNegocio.class, () -> checkout.comprar(sessao, CHAVE, Loja.compra(Loja.PRECO_CAFE)));
         assertEquals("TOTAL_MUDOU", e.codigo());
-        assertEquals(9900L, e.corpo().detalhe().get("totalCentavos"));
+        assertEquals(9900L, e.detalhe().get("totalCentavos"));
         assertEquals(9900, checkout.comprar(sessao, CHAVE, Loja.compra(9900)).pedido().totalCentavos());
     }
 

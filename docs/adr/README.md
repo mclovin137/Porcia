@@ -37,3 +37,34 @@ A vez avança pelo tempo decorrido, num `UPDATE` que roda no máximo uma vez por
 ## 0009. A cotação vista é a cobrada
 
 O frete é guardado por 30 minutos para aquele carrinho e destino. O checkout não chama o Ariel; se ele cair, a compra continua e novas cotações usam a tabela da loja.
+
+## 0010. Serviços em camadas, com uma pasta por entidade
+
+A primeira versão pôs todas as classes de um serviço no mesmo pacote. Isso contraria a seção A do playbook de backend do Puck e nenhuma decisão explicava o desvio. A estrutura passa a ser a do playbook:
+
+```
+porcia.<serviço>.<entidade>.<função>
+REST → Actor → { Service, Builder, Helper, DAO, integração }
+```
+
+Duas funções completam as do playbook, que não cobre estas entradas e saídas:
+
+- `integracao`: fala com o que está fora do processo e não é o banco (S3, SQS, SMTP, pagamento, Ariel).
+- `rotina`: entrada pelo relógio ou pela fila. Tem as mesmas restrições de `rest`.
+
+Regras que o playbook deixa em aberto:
+
+- Um actor pode chamar outro do mesmo serviço quando a parte também tem entrada própria. É o caso da cobrança, usada na compra e na conciliação.
+- A transação pertence ao actor. O DAO participa da que estiver aberta.
+- Interface recebe o prefixo `I` e só existe com duas implementações ou mais, como manda a seção 21 do mesmo playbook. DAO com uma implementação é classe concreta.
+- Eventos em `comum` ficam em `evento.dto`, sem o sufixo `DTO`: o nome da classe é o tipo gravado na outbox, e trocá-lo mudaria o contrato entre os serviços.
+
+As fronteiras são conferidas em `docs/arquitetura/restricoes.json`. **Custo:** mais arquivos e mais métodos públicos, porque o Java só esconde dentro do mesmo pacote.
+
+## 0011. Recusa sem status HTTP
+
+`ErroNegocio` leva um motivo. Só `Erros`, na borda, conhece o status. Assim serviço e domínio não falam HTTP.
+
+## 0012. Alcance do Object Calisthenics
+
+Vale para domínio, service, actor, builder e helper, sempre que deixar a regra mais clara. DTO, configuração e integração ficam fora das regras sobre número de campos e acessores. Não há limite fixo de linhas ou de dependências além do que o Checkstyle já cobra.

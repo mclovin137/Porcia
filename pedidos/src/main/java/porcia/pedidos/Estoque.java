@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 /** Único lugar que escreve em {@code estoque}. Todo comando percorre os produtos na ordem do id, por isso dois pedidos nunca se travam. */
 @ApplicationScoped
@@ -63,7 +64,7 @@ class Estoque {
                  where excluded.inicial >= e.reservado + e.vendido
                 returning produto_id, inicial, disponivel, reservado, vendido""",
                 r -> new Linha(r.getLong(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getInt(5)), produto, inicial, inicial)
-                .orElseThrow(() -> new ErroNegocio(409, "ESTOQUE_JA_SAIU", "Já foram reservadas ou vendidas mais unidades do que isso"));
+                .orElseThrow(() -> new ErroNegocio(MotivoDaRecusa.CONFLITO, "ESTOQUE_JA_SAIU", "Já foram reservadas ou vendidas mais unidades do que isso"));
     }
 
     /** Um segundo de cache: a página consulta muito e a palavra final é sempre a da reserva. */

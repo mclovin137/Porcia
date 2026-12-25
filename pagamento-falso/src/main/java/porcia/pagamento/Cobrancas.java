@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 /**
  * Regra do pagamento falso, usada pelo serviço de pagamento e, na loja pública, dentro de pedidos. Há no máximo uma cobrança por pedido, e a primeira
@@ -32,7 +33,7 @@ public class Cobrancas {
         }
         Gravada g = ler(pedido);
         if (g.situacao() != Situacao.CANCELADA && g.valor() != valorCentavos) {
-            throw new ErroNegocio(409, "VALOR_DIFERENTE", "Este pedido já foi cobrado com outro valor");
+            throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "VALOR_DIFERENTE", "Este pedido já foi cobrado com outro valor");
         }
         return g.situacao();
     }

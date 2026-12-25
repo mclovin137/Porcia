@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 import porcia.comum.Nuvem;
 
 /** Etapa 7: fila de entrada e frete pelo Ariel, os dois ligados. */
@@ -132,7 +133,7 @@ class ExtensoesTest {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         filaCom(0);
         ErroNegocio e = assertThrows(ErroNegocio.class, () -> checkout.comprar(sessao, "chave-1234", para("MG", 3800)));
-        assertEquals(429, e.status());
+        assertEquals(MotivoDaRecusa.MUITAS_CHAMADAS, e.motivo());
         assertEquals(0, estoque.conferir().get(0).reservado());
         banco.executar("update fila_ritmo set medido_em = now() - interval '1 second'");
         assertTrue(checkout.comprar(sessao, "chave-1234", para("MG", 3800)).novo());

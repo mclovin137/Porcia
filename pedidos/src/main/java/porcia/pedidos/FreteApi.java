@@ -7,6 +7,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.QueryParam;
 import java.util.List;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 @Path("/api/frete")
 @ComSessao
@@ -26,7 +27,7 @@ class FreteApi {
     public Frete cotar(@QueryParam("uf") @NotNull @Pattern(regexp = Compra.UF) String uf) {
         List<ItemCarrinho> itens = carrinhos.ler(sessao.id());
         if (itens.isEmpty()) {
-            throw new ErroNegocio(422, "CARRINHO_VAZIO", "O carrinho está vazio ou venceu");
+            throw new ErroNegocio(MotivoDaRecusa.SEM_SENTIDO, "CARRINHO_VAZIO", "O carrinho está vazio ou venceu");
         }
         return fretes.cotar(sessao.id(), uf, itens);
     }

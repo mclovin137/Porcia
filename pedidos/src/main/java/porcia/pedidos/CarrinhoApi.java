@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 @Path("/api/carrinho")
 @ComSessao
@@ -75,7 +76,7 @@ class CarrinhoApi {
         }
         List<ItemCarrinho> atuais = carrinhos.ler(sessao.id());
         if (atuais.size() >= PRODUTOS_DIFERENTES && atuais.stream().noneMatch(i -> i.produtoId() == produto)) {
-            throw new ErroNegocio(422, "CARRINHO_CHEIO", "O carrinho aceita até " + PRODUTOS_DIFERENTES + " produtos diferentes");
+            throw new ErroNegocio(MotivoDaRecusa.SEM_SENTIDO, "CARRINHO_CHEIO", "O carrinho aceita até " + PRODUTOS_DIFERENTES + " produtos diferentes");
         }
         ItemCarrinho novo = new ItemCarrinho(produto, q.quantidade(), p.precoCentavos());
         carrinhos.gravar(sessao.id(), novo);

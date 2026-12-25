@@ -4,6 +4,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 /** O tipo sai dos primeiros bytes do arquivo, nunca do que o pedido declara. SVG fica de fora porque pode carregar script. */
 record Imagem(String tipo, String extensao) {
@@ -12,7 +13,7 @@ record Imagem(String tipo, String extensao) {
 
     static Imagem reconhecer(byte[] b) {
         if (b.length > MAXIMO) {
-            throw new ErroNegocio(413, "FOTO_GRANDE", "A foto pode ter até 2 MB");
+            throw new ErroNegocio(MotivoDaRecusa.GRANDE_DEMAIS, "FOTO_GRANDE", "A foto pode ter até 2 MB");
         }
         if (comeca(b, 0, 0xFF, 0xD8, 0xFF)) {
             return new Imagem("image/jpeg", "jpg");
@@ -23,7 +24,7 @@ record Imagem(String tipo, String extensao) {
         if (comeca(b, 0, 'R', 'I', 'F', 'F') && comeca(b, 8, 'W', 'E', 'B', 'P')) {
             return new Imagem("image/webp", "webp");
         }
-        throw new ErroNegocio(415, "FOTO_INVALIDA", "Envie uma foto JPEG, PNG ou WebP");
+        throw new ErroNegocio(MotivoDaRecusa.FORMATO_NAO_ACEITO, "FOTO_INVALIDA", "Envie uma foto JPEG, PNG ou WebP");
     }
 
     /** A chave muda com o conteúdo: trocar a foto nunca reaproveita um endereço em cache. */

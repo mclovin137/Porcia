@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.jboss.logging.Logger;
 import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 /**
  * Guarda a cotação que a pessoa viu e a usa no checkout, enquanto o carrinho e o destino forem os mesmos. Assim o valor não muda na hora de pagar e a
@@ -47,7 +48,7 @@ class Fretes {
             return NENHUM;
         }
         if (uf == null) {
-            throw new ErroNegocio(422, "FALTA_DESTINO", "Escolha o estado de entrega");
+            throw new ErroNegocio(MotivoDaRecusa.SEM_SENTIDO, "FALTA_DESTINO", "Escolha o estado de entrega");
         }
         String carrinho = resumir(itens);
         return guardada(sessao, uf, carrinho).orElseGet(() -> guardar(sessao, uf, carrinho, calcular(uf, pesar(itens))));
