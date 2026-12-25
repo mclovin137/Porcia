@@ -26,12 +26,21 @@ def resolver_local(nome, *resto, **opcoes):
     return _resolver("127.0.0.1" if str(nome).endswith(".localhost") else nome, *resto, **opcoes)
 
 
+class SemRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None  # os tokens não seguem para outro endereço
+
+
+ABRIDOR = urllib.request.build_opener(SemRedirect)
+
+
 def chamar(base, metodo, caminho, corpo=None, tipo="application/json"):
     dados = json.dumps(corpo).encode() if tipo == "application/json" and corpo is not None else corpo
-    pedido = urllib.request.Request(base + caminho, data=dados, method=metodo,
-                                    headers={"Authorization": "Bearer " + os.environ["PORCIA_ADMIN_TOKEN"], "Content-Type": tipo,
-                                             **({"X-Porcia-Borda": "Bearer " + os.environ["PORCIA_BORDA_SEGREDO"]} if os.environ.get("PORCIA_BORDA_SEGREDO") else {})})
-    with urllib.request.urlopen(pedido, timeout=90) as r:
+    cabecalhos = {"Authorization": "Bearer " + os.environ["PORCIA_ADMIN_TOKEN"], "Content-Type": tipo}
+    if caminho.startswith("/api/carrinho") and os.environ.get("PORCIA_BORDA_SEGREDO"):
+        cabecalhos["X-Porcia-Borda"] = "Bearer " + os.environ["PORCIA_BORDA_SEGREDO"]
+    pedido = urllib.request.Request(base + caminho, data=dados, method=metodo, headers=cabecalhos)
+    with ABRIDOR.open(pedido, timeout=90) as r:
         texto = r.read()
         return json.loads(texto) if texto else None
 

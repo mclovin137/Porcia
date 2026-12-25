@@ -28,9 +28,19 @@ function escolher(cabecalhos, nomes) {
   return saida;
 }
 
+/** Uma casa recebe um /64 inteiro em IPv6: contar por endereço deixaria a mesma pessoa trocar de conta a cada compra. */
+export function rede(ip) {
+  if (!ip.includes(':')) return ip;
+  const [inicio, fim] = ip.split('::');
+  const antes = inicio.split(':').filter(Boolean);
+  const depois = (fim ?? '').split(':').filter(Boolean);
+  const zeros = fim === undefined ? [] : Array(Math.max(0, 8 - antes.length - depois.length)).fill('0');
+  return [...antes, ...zeros, ...depois].slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
+}
+
 /** Por endereço, em cada ponto da Cloudflare. A contagem é aproximada: freia quem esvazia a loja, não substitui a fila. */
 async function dentroDoLimite(caminho, pedido, env) {
-  const quem = pedido.headers.get('cf-connecting-ip') ?? 'sem-endereco';
+  const quem = rede(pedido.headers.get('cf-connecting-ip') ?? 'sem-endereco');
   const limite = caminho === '/api/pedidos' ? env.LIMITE_DE_COMPRAS : env.LIMITE_DE_ESCRITAS;
   return (await limite.limit({ key: quem })).success;
 }

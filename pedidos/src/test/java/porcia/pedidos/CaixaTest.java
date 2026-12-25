@@ -326,6 +326,7 @@ class CaixaTest {
         UUID recente = comprar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-9012", compra(Cenario.RECUSAR)).pedido().id();
         assertEquals(1, pedidos.esquecerEmails(Duration.ofDays(30)));
         assertEquals("", email(antigo));
+        assertEquals("", banco.buscar("select resumo from pedido where id = ?", r -> r.getString(1), antigo).orElseThrow());
         assertEquals("ana@exemplo.test", email(semAviso), "sem aviso enviado, o endereço ainda é necessário");
         assertEquals("ana@exemplo.test", email(recente));
         Loja.conferir(estoque);
