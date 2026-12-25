@@ -1,0 +1,123 @@
+package porcia.pedidos;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.common.ResourceArg;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import porcia.comum.Evento;
+import porcia.comum.Nuvem;
+import porcia.comum.PublicadorSqs;
+import porcia.comum.eventos.ProdutoAlterado;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.sqs.SqsClient;
+
+@QuarkusTest
+@QuarkusTestResource(value = Nuvem.class, initArgs = @ResourceArg(name = "servico", value = "pedidos"))
+class CarrinhoApiTest {
+
+    @Inject
+    CopiaDoCatalogo catalogo;
+    @Inject
+    ObjectMapper json;
+
+    @BeforeEach
+    void produtos() {
+        long versao = System.nanoTime();
+        catalogo.aplicar(new ProdutoAlterado(1, versao, "Café", 2000, 500, 700, true));
+        catalogo.aplicar(new ProdutoAlterado(2, versao, "Mel", 3500, 500, 700, true));
+        catalogo.aplicar(new ProdutoAlterado(3, versao, "Fora de linha", 100, 1, 1, false));
+    }
+
+    static String novaSessao() {
+        return given().get("/api/carrinho").then().statusCode(200).header("Set-Cookie", containsString("HttpOnly")).header("Set-Cookie", containsString("Secure"))
+                .extract().header("Set-Cookie").split("[=;]")[1];
+    }
+
+    private static RequestSpecification com(String sessao) {
+        return given().header("Cookie", PortaDaSessao.COOKIE + "=" + sessao).contentType("application/json");
+    }
+
+    @Test
+    void carrinhoEhDaSessao() {
+        String ana = novaSessao();
+        String bia = novaSessao();
+        com(ana).body(Map.of("quantidade", 2)).put("/api/carrinho/itens/1").then().statusCode(200).body("totalCentavos", equalTo(4000));
+        com(ana).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/2").then().body("itens", hasSize(2)).body("totalCentavos", equalTo(7500));
+        com(bia).get("/api/carrinho").then().body("itens", hasSize(0));
+        com(ana).delete("/api/carrinho/itens/1").then().body("itens.nome", equalTo(List.of("Mel")));
+    }
+
+    @Test
+    void cookieInventadoOuForaDoFormatoGanhaSessaoNova() {
+        com("admin").get("/api/carrinho").then().statusCode(200).header("Set-Cookie", containsString(PortaDaSessao.COOKIE));
+        com("a".repeat(64)).get("/api/carrinho").then().header("Set-Cookie", nullValue());
+    }
+
+    @Test
+    void recusaQuantidadeEProdutoInvalidos() {
+        String s = novaSessao();
+        com(s).body(Map.of("quantidade", 11)).put("/api/carrinho/itens/1").then().statusCode(400);
+        com(s).body(Map.of("quantidade", 0)).put("/api/carrinho/itens/1").then().statusCode(400);
+        com(s).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/3").then().statusCode(404);
+        com(s).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/999").then().statusCode(404);
+    }
+
+    @Test
+    void avisaQueOPrecoMudou() {
+        String s = novaSessao();
+        com(s).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/1").then().body("itens[0].precoAnterior", nullValue());
+        catalogo.aplicar(new ProdutoAlterado(1, System.nanoTime(), "Café", 1500, 500, 700, true));
+        com(s).get("/api/carrinho").then().body("itens[0].precoCentavos", equalTo(1500)).body("itens[0].precoAnterior", equalTo(2000))
+                .body("totalCentavos", equalTo(1500));
+    }
+
+    @Test
+    void eventoAtrasadoNaoVoltaOPreco() {
+        catalogo.aplicar(new ProdutoAlterado(50, 5, "Chá", 900, 1, 1, true));
+        catalogo.aplicar(new ProdutoAlterado(50, 4, "Chá", 100, 1, 1, true));
+        assertEquals(900, catalogo.produtos(List.of(50L)).get(50L).precoCentavos());
+    }
+
+    @Test
+    void mudancaDoCatalogoChegaPelaFila() throws Exception {
+        String[] chave = Nuvem.chave("catalogo");
+        SqsClient sqs = SqsClient.builder().endpointOverride(java.net.URI.create(Nuvem.endereco())).region(Region.US_EAST_1)
+                .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(chave[0], chave[1]))).build();
+        String corpo = json.writeValueAsString(new ProdutoAlterado(60, 1, "Sal", 300, 1000, 900, true));
+        new PublicadorSqs(sqs, json, "porcia-produtos").publicar(List.of(new Evento(UUID.randomUUID(), "ProdutoAlterado", corpo)));
+        long limite = System.nanoTime() + 15_000_000_000L;
+        while (catalogo.produtos(List.of(60L)).isEmpty() && System.nanoTime() < limite) {
+            Thread.sleep(100);
+        }
+        assertTrue(catalogo.produtos(List.of(60L)).containsKey(60L), "o evento deveria ter chegado");
+    }
+
+    @Test
+    void entradaInternaExigeToken() throws Exception {
+        String corpo = json.writeValueAsString(List.of(new Evento(UUID.randomUUID(), "ProdutoAlterado",
+                json.writeValueAsString(new ProdutoAlterado(70, 1, "Aveia", 700, 500, 900, true)))));
+        given().contentType("application/json").body(corpo).post("/interno/eventos").then().statusCode(401);
+        given().header("Authorization", "Bearer token-de-teste-da-administracao").contentType("application/json").body(corpo).post("/interno/eventos").then()
+                .statusCode(401);
+        given().header("Authorization", "Bearer token-de-teste-dos-eventos").contentType("application/json").body(corpo).post("/interno/eventos").then()
+                .statusCode(204);
+        assertTrue(catalogo.produtos(List.of(70L)).containsKey(70L));
+    }
+}
