@@ -85,6 +85,9 @@ argo() {
   local versao=v3.2.1
   kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f - > /dev/null
   kubectl apply -n argocd --server-side --force-conflicts -f "https://raw.githubusercontent.com/argoproj/argo-cd/$versao/manifests/core-install.yaml" > /dev/null
+  # Sem a interface web, ninguém cria a chave de sessão, e o controlador se recusa a trabalhar sem ela.
+  [ -n "$(kubectl -n argocd get secret argocd-secret -o 'jsonpath={.data.server\.secretkey}')" ] ||
+    kubectl -n argocd patch secret argocd-secret --type merge -p "{\"stringData\":{\"server.secretkey\":\"$(acaso)\"}}" > /dev/null
   kubectl -n argocd rollout status deploy/argocd-repo-server --timeout 5m
   kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout 5m
   # Daqui em diante quem manda é o Git: o Helm local deixa de cuidar da loja, sem apagar nada do que está no ar.
