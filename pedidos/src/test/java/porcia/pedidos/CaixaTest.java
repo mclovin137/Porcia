@@ -37,9 +37,14 @@ import porcia.comum.evento.actor.PublicarPendentesActor;
 import porcia.comum.evento.builder.EventoBuilder;
 import porcia.comum.evento.dao.OutboxDAO;
 import porcia.comum.evento.dto.Evento;
-import porcia.pagamento.Cenario;
-import porcia.pagamento.Cobrancas;
-import porcia.pagamento.Situacao;
+import porcia.pagamento.cobranca.actor.CobrarActor;
+import porcia.pagamento.cobranca.dominio.Cenario;
+import porcia.pagamento.cobranca.dominio.Situacao;
+import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
+import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
+import porcia.pedidos.pagamento.integracao.IPagamento;
+import porcia.pedidos.pagamento.integracao.PagamentoHttp;
+import porcia.pedidos.pagamento.integracao.TentativaDeCobranca;
 
 /** Cada teste de queda monta exatamente o que sobra no banco quando o processo morre naquele passo, e mostra que as rotinas terminam o trabalho. */
 @QuarkusTest
@@ -61,7 +66,7 @@ class CaixaTest {
     @Inject
     Pedidos pedidos;
     @Inject
-    Cobrancas cobrancas;
+    CobrarActor cobrar;
     @Inject
     PublicarPendentesActor publicarPendentes;
 
@@ -162,7 +167,7 @@ class CaixaTest {
     @Test
     void quedaDepoisDeCobrarEAntesDeConfirmar() {
         UUID id = reservado(null);
-        cobrancas.cobrar(id, Loja.PRECO_CAFE, null);
+        cobrar.executar(id, Loja.PRECO_CAFE, null);
         chegarAHora(false);
         caixa.conciliar();
         conferir(Estado.CONFIRMADO, id, 9, 1);
@@ -173,7 +178,7 @@ class CaixaTest {
     @Test
     void aprovadoQueSoAparecerNaExpiracaoEhConfirmado() {
         UUID id = reservado(null);
-        cobrancas.cobrar(id, Loja.PRECO_CAFE, null);
+        cobrar.executar(id, Loja.PRECO_CAFE, null);
         chegarAHora(true);
         caixa.conciliar();
         conferir(Estado.CONFIRMADO, id, 9, 1);
@@ -185,7 +190,7 @@ class CaixaTest {
         chegarAHora(true);
         caixa.conciliar();
         conferir(Estado.EXPIRADO, id, 10, 0);
-        assertEquals(Situacao.CANCELADA, cobrancas.cobrar(id, Loja.PRECO_CAFE, null), "a chamada atrasada não pode aprovar um pedido expirado");
+        assertEquals(Situacao.CANCELADA, cobrar.executar(id, Loja.PRECO_CAFE, null), "a chamada atrasada não pode aprovar um pedido expirado");
         caixa.cobrar(new Pedidos.EmAberto(id, Loja.PRECO_CAFE, null, false));
         conferir(Estado.EXPIRADO, id, 10, 0);
     }
@@ -233,11 +238,11 @@ class CaixaTest {
         Loja.conferir(estoque);
     }
 
-    /** Pagamento fora do ar com a reserva vencida: o estoque continua preso, porque a cobrança pode ter passado. */
+    /** IPagamento fora do ar com a reserva vencida: o estoque continua preso, porque a cobrança pode ter passado. */
     @Test
     void pagamentoForaDoArNaoSoltaOEstoque() {
-        Pagamento quebrado = new PagamentoHttp(URI.create("http://localhost:1"), json);
-        Caixa outra = new Caixa(pedidos, estoque, eventos, outbox, new Cobrador(new Tentativa(quebrado)), quebrado,
+        IPagamento quebrado = new PagamentoHttp(URI.create("http://localhost:1"), json);
+        Caixa outra = new Caixa(pedidos, estoque, eventos, outbox, new CobradorComPrazo(new TentativaDeCobranca(quebrado)), quebrado,
                 new SimpleMeterRegistry());
         UUID id = reservado(null);
         chegarAHora(true);
@@ -259,15 +264,15 @@ class CaixaTest {
         });
         servidor.start();
         try {
-            Pagamento p = new PagamentoHttp(URI.create("http://localhost:" + servidor.getAddress().getPort()), json);
+            IPagamento p = new PagamentoHttp(URI.create("http://localhost:" + servidor.getAddress().getPort()), json);
             assertEquals(Situacao.APROVADA, p.cobrar(UUID.randomUUID(), 1, null));
             assertEquals(Situacao.APROVADA, p.cancelar(UUID.randomUUID()));
             resposta[1] = "{\"situacao\":\"TALVEZ\"}";
-            assertThrows(Pagamento.SemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
+            assertThrows(PagamentoSemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
             resposta[1] = "<html>";
-            assertThrows(Pagamento.SemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
+            assertThrows(PagamentoSemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
             resposta[0] = "503";
-            assertThrows(Pagamento.SemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
+            assertThrows(PagamentoSemResposta.class, () -> p.cobrar(UUID.randomUUID(), 1, null));
         } finally {
             servidor.stop(0);
         }

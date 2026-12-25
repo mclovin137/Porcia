@@ -1,4 +1,4 @@
-package porcia.pagamento.api;
+package porcia.pagamento.cobranca;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
-class CobrancasTest {
+class CobrancaTest {
 
     private static ValidatableResponse cobrar(UUID pedido, long valor, String cenario) {
         return given().contentType("application/json").body(Map.of("valorCentavos", valor, "cenario", cenario)).post("/cobrancas/" + pedido).then();
