@@ -11,17 +11,17 @@ import porcia.comum.Banco;
 import porcia.pagamento.cobranca.dominio.Cenario;
 
 @ApplicationScoped
-class Pedidos {
+public class Pedidos {
 
     private static final String COLUNAS = "select id, estado, total_centavos, validade, criado_em, resumo, frete_centavos, "
             + "(select enviado_em from aviso where pedido_id = pedido.id) from pedido ";
 
     /** Um pedido já gravado e o resumo do que foi pedido com aquela chave. */
-    record Gravado(Pedido pedido, String resumo) {
+    public record Gravado(Pedido pedido, String resumo) {
     }
 
     /** O que é preciso para cobrar. */
-    record EmAberto(UUID id, long totalCentavos, Cenario cenario, boolean vencido) {
+    public record EmAberto(UUID id, long totalCentavos, Cenario cenario, boolean vencido) {
     }
 
     private final Banco banco;
@@ -34,7 +34,7 @@ class Pedidos {
      * Falso se a chave já tem pedido. Quando duas chamadas chegam juntas, a segunda espera aqui a primeira terminar: se ela gravou, devolve falso; se
      * desistiu (esgotado), a segunda segue.
      */
-    boolean criar(UUID id, String sessao, String chave, String resumo, Compra compra, long frete, long total, OffsetDateTime validade) {
+    public boolean criar(UUID id, String sessao, String chave, String resumo, Compra compra, long frete, long total, OffsetDateTime validade) {
         return banco.executar("""
                 insert into pedido (id, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
                 values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
@@ -42,7 +42,7 @@ class Pedidos {
                 compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), frete, total, validade) == 1;
     }
 
-    void incluir(UUID pedido, Pedido.Item item) {
+    public void incluir(UUID pedido, Pedido.Item item) {
         banco.executar("insert into pedido_item (pedido_id, produto_id, nome, quantidade, preco_centavos) values (?, ?, ?, ?, ?)",
                 pedido, item.produtoId(), item.nome(), item.quantidade(), item.precoCentavos());
     }
@@ -70,12 +70,12 @@ class Pedidos {
                         r.getBoolean(4)), limite);
     }
 
-    Optional<Gravado> porChave(String sessao, String chave) {
+    public Optional<Gravado> porChave(String sessao, String chave) {
         return banco.buscar(COLUNAS + "where sessao = ? and chave = ?", this::ler, sessao, chave).map(this::comItens);
     }
 
     /** Pedido de outra sessão é tratado como inexistente. */
-    Optional<Pedido> daSessao(UUID id, String sessao) {
+    public Optional<Pedido> daSessao(UUID id, String sessao) {
         return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(Gravado::pedido);
     }
 

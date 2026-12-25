@@ -47,6 +47,8 @@ import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
 import porcia.pedidos.pagamento.integracao.IPagamento;
 import porcia.pedidos.pagamento.integracao.PagamentoHttp;
 import porcia.pedidos.pagamento.integracao.TentativaDeCobranca;
+import porcia.pedidos.pedido.actor.ComprarActor;
+import porcia.pedidos.pedido.actor.ReservarPedidoActor;
 import porcia.pedidos.sessao.rest.PortaDaSessao;
 import porcia.pedidos.sessao.rest.Sessao;
 
@@ -64,7 +66,9 @@ class CaixaTest {
     @Inject
     Carrinhos carrinhos;
     @Inject
-    Checkout checkout;
+    ComprarActor comprar;
+    @Inject
+    ReservarPedidoActor reservar;
     @Inject
     Caixa caixa;
     @Inject
@@ -103,7 +107,7 @@ class CaixaTest {
 
     /** Pedido reservado por um processo que caiu antes de cobrar. */
     private UUID reservado(Cenario cenario) {
-        return checkout.reservar(sessao, "chave-da-queda", compra(cenario)).pedido().id();
+        return reservar.executar(sessao, "chave-da-queda", compra(cenario)).pedido().id();
     }
 
     private void chegarAHora(boolean vencer) {
@@ -124,7 +128,7 @@ class CaixaTest {
 
     @Test
     void aprovadoConfirmaVendeEEnviaUmEmailMesmoComEventoRepetido() {
-        Pedido p = checkout.comprar(sessao, "chave-1234", compra(null)).pedido();
+        Pedido p = comprar.executar(sessao, "chave-1234", compra(null)).pedido();
         conferir(Estado.CONFIRMADO, p.id(), 9, 1);
         List<Evento> eventos = new ArrayList<>();
         assertEquals(1, publicarPendentes.executar(eventos::addAll));
@@ -139,7 +143,7 @@ class CaixaTest {
 
     @Test
     void recusadoDevolveOEstoqueENaoAvisa() {
-        UUID id = checkout.comprar(sessao, "chave-1234", compra(Cenario.RECUSAR)).pedido().id();
+        UUID id = comprar.executar(sessao, "chave-1234", compra(Cenario.RECUSAR)).pedido().id();
         conferir(Estado.RECUSADO, id, 10, 0);
         assertEquals(0, publicarPendentes.executar(e -> { }));
     }
@@ -201,7 +205,7 @@ class CaixaTest {
 
     @Test
     void quedaDepoisDeConfirmarNaoPerdeOEvento() {
-        UUID id = checkout.comprar(sessao, "chave-1234", compra(null)).pedido().id();
+        UUID id = comprar.executar(sessao, "chave-1234", compra(null)).pedido().id();
         assertThrows(IllegalStateException.class, () -> publicarPendentes.executar(e -> {
             throw new IllegalStateException("caiu enviando");
         }));
@@ -213,7 +217,7 @@ class CaixaTest {
     /** Quem tomou posse do aviso caiu: por um minuto ninguém mexe; depois outro processo envia. */
     @Test
     void quedaComAPosseDoAviso() {
-        UUID id = checkout.comprar(sessao, "chave-1234", compra(null)).pedido().id();
+        UUID id = comprar.executar(sessao, "chave-1234", compra(null)).pedido().id();
         banco.executar("insert into aviso (pedido_id, posse_ate) values (?, now() + interval '1 minute')", id);
         assertThrows(RuntimeException.class, () -> publicarPendentes.executar(new PublicadorDireto(tratar::executar)));
         assertNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
@@ -226,7 +230,7 @@ class CaixaTest {
     @Test
     void replicasNaoDisputamOMesmoPedido() throws Exception {
         for (int i = 0; i < 8; i++) {
-            checkout.reservar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-" + i + "-abcd", compra(null));
+            reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-" + i + "-abcd", compra(null));
         }
         chegarAHora(false);
         int total = 0;

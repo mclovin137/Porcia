@@ -12,7 +12,7 @@ import porcia.comum.MotivoDaRecusa;
 
 /** Único lugar que escreve em {@code estoque}. Todo comando percorre os produtos na ordem do id, por isso dois pedidos nunca se travam. */
 @ApplicationScoped
-class Estoque {
+public class Estoque {
 
     private static final int ULTIMAS_UNIDADES = 10;
 
@@ -32,7 +32,7 @@ class Estoque {
     }
 
     /** O banco confere e baixa num comando só: não há instante entre ler e gravar. Devolve falso se não houver o bastante. */
-    boolean reservar(long produto, int quantidade) {
+    public boolean reservar(long produto, int quantidade) {
         return banco.executar("update estoque set disponivel = disponivel - ?, reservado = reservado + ? where produto_id = ? and disponivel >= ?",
                 quantidade, quantidade, produto, quantidade) == 1;
     }

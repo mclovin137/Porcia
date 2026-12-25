@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.pedido.actor;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -15,54 +15,47 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.jboss.logging.Logger;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
+import porcia.pedidos.Carrinhos;
+import porcia.pedidos.Compra;
+import porcia.pedidos.CopiaDoCatalogo;
+import porcia.pedidos.Estoque;
+import porcia.pedidos.Fila;
+import porcia.pedidos.ItemCarrinho;
+import porcia.pedidos.Pedido;
+import porcia.pedidos.Pedidos;
+import porcia.pedidos.ProdutoCopia;
 import porcia.pedidos.frete.actor.CotarFreteActor;
 
-/** Transforma o carrinho em pedido, uma vez por chave de idempotência: primeiro reserva o estoque, depois cobra. */
+/** Transforma o carrinho em pedido, uma vez por chave de idempotência. Aqui o estoque é reservado e nada é cobrado. */
 @ApplicationScoped
-class Checkout {
-
-    private static final Logger REGISTRO = Logger.getLogger(Checkout.class);
+public class ReservarPedidoActor {
 
     /** {@code novo} é falso quando a chave já tinha um pedido. */
-    record Resultado(Pedido pedido, boolean novo) {
+    public record Resultado(Pedido pedido, boolean novo) {
     }
 
     private final Carrinhos carrinhos;
     private final CopiaDoCatalogo catalogo;
     private final Estoque estoque;
     private final Pedidos pedidos;
-    private final Caixa caixa;
     private final Fila fila;
     private final CotarFreteActor cotarFrete;
     private final Duration validade;
 
-    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Caixa caixa, Fila fila, CotarFreteActor cotarFrete,
-             @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
+    ReservarPedidoActor(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Fila fila,
+                        CotarFreteActor cotarFrete, @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
         this.estoque = estoque;
         this.pedidos = pedidos;
-        this.caixa = caixa;
         this.fila = fila;
         this.cotarFrete = cotarFrete;
         this.validade = validade;
     }
 
-    Resultado comprar(String sessao, String chave, Compra compra) {
-        Resultado r = reservar(sessao, chave, compra);
-        if (!r.novo()) {
-            return r;
-        }
-        fila.usarVez(sessao);
-        esvaziar(sessao, r.pedido().itens());
-        caixa.cobrar(new Pedidos.EmAberto(r.pedido().id(), r.pedido().totalCentavos(), compra.cenario(), false));
-        return new Resultado(pedidos.daSessao(r.pedido().id(), sessao).orElseThrow(), true);
-    }
-
-    Resultado reservar(String sessao, String chave, Compra compra) {
+    public Resultado executar(String sessao, String chave, Compra compra) {
         String resumo = resumir(compra);
         Optional<Resultado> repetido = repetido(sessao, chave, resumo);
         if (repetido.isPresent()) {
@@ -133,15 +126,6 @@ class Checkout {
 
     private static long total(List<Pedido.Item> itens) {
         return itens.stream().mapToLong(i -> (long) i.precoCentavos() * i.quantidade()).sum();
-    }
-
-    /** O pedido já existe: se a limpeza falhar, sobra só um carrinho cheio, que não vale repetir a compra. */
-    private void esvaziar(String sessao, List<Pedido.Item> itens) {
-        try {
-            carrinhos.remover(sessao, itens.stream().map(Pedido.Item::produtoId).toList());
-        } catch (RuntimeException e) {
-            REGISTRO.warnf("carrinho não esvaziado: %s", e.getMessage());
-        }
     }
 
     private static String resumir(Compra c) {

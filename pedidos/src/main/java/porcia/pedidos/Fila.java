@@ -13,7 +13,7 @@ import porcia.comum.MotivoDaRecusa;
  * com o relógio, então não há rotina nem dono da fila, e qualquer réplica responde.
  */
 @ApplicationScoped
-class Fila {
+public class Fila {
 
     record Lugar(boolean liberado, long posicao, long esperaSegundos) {
         static final Lugar LIVRE = new Lugar(true, 0, 0);
@@ -47,7 +47,7 @@ class Fila {
                 .orElse(Lugar.LIVRE);
     }
 
-    void exigirVez(String sessao) {
+    public void exigirVez(String sessao) {
         Lugar l = lugar(sessao);
         if (!l.liberado()) {
             throw new ErroNegocio(MotivoDaRecusa.MUITAS_CHAMADAS, "FILA", "Muita gente comprando agora. Você está na fila.",
@@ -56,7 +56,7 @@ class Fila {
     }
 
     /** Uma vez vale uma compra. */
-    void usarVez(String sessao) {
+    public void usarVez(String sessao) {
         if (ativa) {
             banco.executar("delete from fila where sessao = ?", sessao);
         }
