@@ -9,14 +9,14 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 /** Uma linha por produto: duas abas mexendo no mesmo carrinho não apagam a mudança uma da outra. */
-class CarrinhosNoDynamo implements Carrinhos {
+public class CarrinhosNoDynamo implements Carrinhos {
 
     private final DynamoDbClient dynamo;
     private final String tabela;
     private final Duration validade;
     private final Clock relogio;
 
-    CarrinhosNoDynamo(DynamoDbClient dynamo, String tabela, Duration validade, Clock relogio) {
+    public CarrinhosNoDynamo(DynamoDbClient dynamo, String tabela, Duration validade, Clock relogio) {
         this.dynamo = dynamo;
         this.tabela = tabela;
         this.validade = validade;

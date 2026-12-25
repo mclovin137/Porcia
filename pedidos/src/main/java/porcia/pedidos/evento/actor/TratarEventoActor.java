@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.evento.actor;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -6,25 +6,27 @@ import jakarta.enterprise.context.ApplicationScoped;
 import porcia.comum.evento.dto.Evento;
 import porcia.comum.evento.dto.PedidoConfirmado;
 import porcia.comum.evento.dto.ProdutoAlterado;
+import porcia.pedidos.CopiaDoCatalogo;
+import porcia.pedidos.aviso.actor.AvisarConfirmacaoActor;
 
 /** O que fazer com cada evento, venha ele da fila, de uma chamada HTTP ou da própria outbox. Tratar duas vezes tem o efeito de uma. */
 @ApplicationScoped
-class Tratador {
+public class TratarEventoActor {
 
     private final ObjectMapper json;
     private final CopiaDoCatalogo catalogo;
-    private final Avisos avisos;
+    private final AvisarConfirmacaoActor avisar;
 
-    Tratador(ObjectMapper json, CopiaDoCatalogo catalogo, Avisos avisos) {
+    TratarEventoActor(ObjectMapper json, CopiaDoCatalogo catalogo, AvisarConfirmacaoActor avisar) {
         this.json = json;
         this.catalogo = catalogo;
-        this.avisos = avisos;
+        this.avisar = avisar;
     }
 
-    void tratar(Evento e) {
+    public void executar(Evento e) {
         switch (e.tipo()) {
             case "ProdutoAlterado" -> catalogo.aplicar(ler(e, ProdutoAlterado.class));
-            case "PedidoConfirmado" -> avisos.confirmar(ler(e, PedidoConfirmado.class).pedidoId());
+            case "PedidoConfirmado" -> avisar.executar(ler(e, PedidoConfirmado.class).pedidoId());
             default -> throw new IllegalArgumentException("evento desconhecido: " + e.tipo());
         }
     }

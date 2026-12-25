@@ -1,8 +1,8 @@
-package porcia.pedidos;
+package porcia.pedidos.aviso.integracao;
 
 import java.util.UUID;
 
-interface Correio {
+public interface ICorreio {
 
     void confirmar(UUID pedido, String email, String assunto, String texto);
 }

@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.sessao.rest;
 
 import jakarta.ws.rs.NameBinding;
 import java.lang.annotation.Retention;
@@ -7,5 +7,5 @@ import java.lang.annotation.RetentionPolicy;
 /** Rotas da sessão anônima: quem chega sem cookie recebe um. */
 @NameBinding
 @Retention(RetentionPolicy.RUNTIME)
-@interface ComSessao {
+public @interface ComSessao {
 }

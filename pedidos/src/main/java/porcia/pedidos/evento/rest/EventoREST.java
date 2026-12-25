@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.evento.rest;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,22 +10,23 @@ import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.Segredo;
 import porcia.comum.evento.dto.Evento;
+import porcia.pedidos.evento.actor.TratarEventoActor;
 
 /** Entrada dos eventos do catálogo na loja pública, onde não há fila. O Ingress local não expõe este caminho. */
 @Path("/interno/eventos")
-class InternoApi {
+class EventoREST {
 
     private final Segredo segredo;
-    private final Tratador tratador;
+    private final TratarEventoActor tratar;
 
-    InternoApi(@ConfigProperty(name = "porcia.eventos.token") Optional<String> token, Tratador tratador) {
+    EventoREST(@ConfigProperty(name = "porcia.eventos.token") Optional<String> token, TratarEventoActor tratar) {
         this.segredo = new Segredo(token);
-        this.tratador = tratador;
+        this.tratar = tratar;
     }
 
     @POST
     public void receber(@HeaderParam("Authorization") String autorizacao, @NotNull @Size(max = 10) List<@NotNull Evento> eventos) {
         segredo.exigir(autorizacao);
-        eventos.forEach(tratador::tratar);
+        eventos.forEach(tratar::executar);
     }
 }

@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.configuracao;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.mailer.Mailer;
@@ -13,6 +13,14 @@ import porcia.comum.evento.integracao.IPublicador;
 import porcia.comum.evento.integracao.PublicadorSqs;
 import porcia.pagamento.cobranca.actor.CancelarCobrancaActor;
 import porcia.pagamento.cobranca.actor.CobrarActor;
+import porcia.pedidos.Carrinhos;
+import porcia.pedidos.CarrinhosNoDynamo;
+import porcia.pedidos.CarrinhosNoPostgres;
+import porcia.pedidos.aviso.integracao.CorreioSimulado;
+import porcia.pedidos.aviso.integracao.CorreioSmtp;
+import porcia.pedidos.aviso.integracao.ICorreio;
+import porcia.pedidos.evento.actor.TratarEventoActor;
+import porcia.pedidos.evento.integracao.PublicadorDireto;
 import porcia.pedidos.pagamento.integracao.IPagamento;
 import porcia.pedidos.pagamento.integracao.PagamentoEmbutido;
 import porcia.pedidos.pagamento.integracao.PagamentoHttp;
@@ -76,17 +84,17 @@ class Montagem {
     @Produces
     @ApplicationScoped
     IPublicador publicador(@ConfigProperty(name = "porcia.eventos.destino") String destino, @ConfigProperty(name = "porcia.eventos.fila-pedidos") String fila,
-                          SqsClient sqs, ObjectMapper json, Tratador tratador) {
+                          SqsClient sqs, ObjectMapper json, TratarEventoActor tratar) {
         return switch (destino) {
             case "sqs" -> new PublicadorSqs(sqs, json, fila);
-            case "direto" -> new PublicadorDireto(tratador);
+            case "direto" -> new PublicadorDireto(tratar::executar);
             default -> throw new IllegalArgumentException("porcia.eventos.destino desconhecido: " + destino);
         };
     }
 
     @Produces
     @ApplicationScoped
-    Correio correio(@ConfigProperty(name = "porcia.avisos.canal") String canal, Mailer mailer) {
+    ICorreio correio(@ConfigProperty(name = "porcia.avisos.canal") String canal, Mailer mailer) {
         return switch (canal) {
             case "smtp" -> new CorreioSmtp(mailer);
             case "simulado" -> new CorreioSimulado();

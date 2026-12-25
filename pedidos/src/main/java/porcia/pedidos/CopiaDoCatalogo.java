@@ -11,7 +11,7 @@ import porcia.comum.evento.dto.ProdutoAlterado;
 
 /** O que pedidos sabe sobre produto. Nunca consulta o catálogo: se ele cair, a venda continua. */
 @ApplicationScoped
-class CopiaDoCatalogo {
+public class CopiaDoCatalogo {
 
     private final Banco banco;
 
@@ -20,7 +20,7 @@ class CopiaDoCatalogo {
     }
 
     /** Evento repetido ou atrasado não muda nada, porque a versão só cresce. */
-    void aplicar(ProdutoAlterado e) {
+    public void aplicar(ProdutoAlterado e) {
         banco.executar("""
                 insert into produto (id, nome, preco_centavos, peso_gramas, volume_cm3, ativo, versao) values (?, ?, ?, ?, ?, ?, ?)
                 on conflict (id) do update

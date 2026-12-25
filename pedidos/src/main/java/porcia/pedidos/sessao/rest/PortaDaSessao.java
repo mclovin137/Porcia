@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.sessao.rest;
 
 import jakarta.inject.Provider;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -14,9 +14,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @jakarta.ws.rs.ext.Provider
 @ComSessao
-class PortaDaSessao implements ContainerRequestFilter, ContainerResponseFilter {
+public class PortaDaSessao implements ContainerRequestFilter, ContainerResponseFilter {
 
-    static final String COOKIE = "porcia_sessao";
+    public static final String COOKIE = "porcia_sessao";
     private static final String NOVA = PortaDaSessao.class.getName() + ".nova";
     private static final Pattern FORMATO = Pattern.compile("[0-9a-f]{64}");
     private static final int TRINTA_DIAS = 30 * 24 * 60 * 60;

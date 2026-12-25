@@ -7,13 +7,13 @@ import java.util.Collection;
 import java.util.List;
 import porcia.comum.Banco;
 
-class CarrinhosNoPostgres implements Carrinhos {
+public class CarrinhosNoPostgres implements Carrinhos {
 
     private final Banco banco;
     private final Duration validade;
     private final Clock relogio;
 
-    CarrinhosNoPostgres(Banco banco, Duration validade, Clock relogio) {
+    public CarrinhosNoPostgres(Banco banco, Duration validade, Clock relogio) {
         this.banco = banco;
         this.validade = validade;
         this.relogio = relogio;

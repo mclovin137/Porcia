@@ -1,10 +1,10 @@
-package porcia.pedidos;
+package porcia.pedidos.aviso.integracao;
 
 import java.util.UUID;
 import org.jboss.logging.Logger;
 
 /** A loja pública é aberta a qualquer visitante; enviar de verdade permitiria usar a Pórcia para mandar e-mail a terceiros. */
-class CorreioSimulado implements Correio {
+public class CorreioSimulado implements ICorreio {
 
     private static final Logger REGISTRO = Logger.getLogger(CorreioSimulado.class);
 

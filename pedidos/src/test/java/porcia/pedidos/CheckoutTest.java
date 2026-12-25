@@ -28,6 +28,8 @@ import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
 import porcia.comum.Nuvem;
 import porcia.comum.evento.dto.ProdutoAlterado;
+import porcia.pedidos.sessao.rest.PortaDaSessao;
+import porcia.pedidos.sessao.rest.Sessao;
 
 @QuarkusTest
 @QuarkusTestResource(value = Nuvem.class, initArgs = @ResourceArg(name = "servico", value = "pedidos"))

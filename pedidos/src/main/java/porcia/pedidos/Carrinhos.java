@@ -4,7 +4,7 @@ import java.util.Collection;
 import java.util.List;
 
 /** Carrinho por sessão. Cada item vale 24 horas desde a última mudança; vencido nunca aparece, mesmo que ainda não tenha sido apagado. */
-interface Carrinhos {
+public interface Carrinhos {
 
     /** Em ordem do id do produto. */
     List<ItemCarrinho> ler(String sessao);

@@ -40,11 +40,15 @@ import porcia.comum.evento.dto.Evento;
 import porcia.pagamento.cobranca.actor.CobrarActor;
 import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pagamento.cobranca.dominio.Situacao;
+import porcia.pedidos.evento.actor.TratarEventoActor;
+import porcia.pedidos.evento.integracao.PublicadorDireto;
 import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
 import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
 import porcia.pedidos.pagamento.integracao.IPagamento;
 import porcia.pedidos.pagamento.integracao.PagamentoHttp;
 import porcia.pedidos.pagamento.integracao.TentativaDeCobranca;
+import porcia.pedidos.sessao.rest.PortaDaSessao;
+import porcia.pedidos.sessao.rest.Sessao;
 
 /** Cada teste de queda monta exatamente o que sobra no banco quando o processo morre naquele passo, e mostra que as rotinas terminam o trabalho. */
 @QuarkusTest
@@ -76,7 +80,7 @@ class CaixaTest {
     @Inject
     EventoBuilder eventos;
     @Inject
-    Tratador tratador;
+    TratarEventoActor tratar;
     @Inject
     MockMailbox caixaPostal;
     @Inject
@@ -124,8 +128,8 @@ class CaixaTest {
         conferir(Estado.CONFIRMADO, p.id(), 9, 1);
         List<Evento> eventos = new ArrayList<>();
         assertEquals(1, publicarPendentes.executar(eventos::addAll));
-        tratador.tratar(eventos.get(0));
-        tratador.tratar(eventos.get(0));
+        tratar.executar(eventos.get(0));
+        tratar.executar(eventos.get(0));
         assertEquals(1, caixaPostal.getMailsSentTo("ana@exemplo.test").size());
         var mensagem = caixaPostal.getMailsSentTo("ana@exemplo.test").get(0);
         assertTrue(mensagem.getText().contains("1 x Café, R$ 20,00"), mensagem.getText());
@@ -201,7 +205,7 @@ class CaixaTest {
         assertThrows(IllegalStateException.class, () -> publicarPendentes.executar(e -> {
             throw new IllegalStateException("caiu enviando");
         }));
-        publicarPendentes.executar(new PublicadorDireto(tratador));
+        publicarPendentes.executar(new PublicadorDireto(tratar::executar));
         assertEquals(1, caixaPostal.getTotalMessagesSent());
         assertNotNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
     }
@@ -211,10 +215,10 @@ class CaixaTest {
     void quedaComAPosseDoAviso() {
         UUID id = checkout.comprar(sessao, "chave-1234", compra(null)).pedido().id();
         banco.executar("insert into aviso (pedido_id, posse_ate) values (?, now() + interval '1 minute')", id);
-        assertThrows(RuntimeException.class, () -> publicarPendentes.executar(new PublicadorDireto(tratador)));
+        assertThrows(RuntimeException.class, () -> publicarPendentes.executar(new PublicadorDireto(tratar::executar)));
         assertNull(pedidos.daSessao(id, sessao).orElseThrow().avisadoEm());
         banco.executar("update aviso set posse_ate = now() - interval '1 second'");
-        publicarPendentes.executar(new PublicadorDireto(tratador));
+        publicarPendentes.executar(new PublicadorDireto(tratar::executar));
         assertEquals(1, caixaPostal.getTotalMessagesSent());
     }
 
