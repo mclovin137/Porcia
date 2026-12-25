@@ -49,7 +49,7 @@ public class ReservarPedidoActor {
         this.validade = validade;
     }
 
-    public Reserva executar(String sessao, String chave, DadosDaCompra compra) {
+    public Reserva executar(String visitante, String sessao, String chave, DadosDaCompra compra) {
         String resumo = service.resumir(compra);
         Optional<Reserva> repetida = repetida(sessao, chave, resumo);
         if (repetida.isPresent()) {
@@ -66,7 +66,7 @@ public class ReservarPedidoActor {
         long frete = cotarFrete.executar(sessao, compra.uf(), carrinho).centavos();
         long total = service.total(itens, frete);
         service.conferirTotal(total, compra.totalCentavos());
-        boolean criado = gravar.executar(new NovoPedido(UUID.randomUUID(), sessao, chave, resumo, compra, itens, frete, total,
+        boolean criado = gravar.executar(new NovoPedido(UUID.randomUUID(), visitante, sessao, chave, resumo, compra, itens, frete, total,
                 OffsetDateTime.now().plus(validade)));
         return new Reserva(gravado(sessao, chave, resumo).orElseThrow(), criado);
     }

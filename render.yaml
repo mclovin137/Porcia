@@ -36,6 +36,7 @@ services:
       - {key: PORCIA_EVENTOS_TOKEN, sync: false}
       - {key: PORCIA_BORDA_SEGREDO, sync: false}
       - {key: PORCIA_BORDA_EXIGIDA, value: "true"}
+      - {key: PORCIA_VISITANTE_TETO, value: "20"}
       - {key: PORCIA_CARRINHO_ONDE, value: postgres}
       - {key: PORCIA_EVENTOS_DESTINO, value: direto}
       - {key: PORCIA_PAGAMENTO_ONDE, value: embutido}

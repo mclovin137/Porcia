@@ -41,6 +41,16 @@ public class PedidoService {
         }
     }
 
+    public void conferirTeto(List<Pedido.Item> itens, long jaLevadas, int teto) {
+        long restantes = Math.max(0, teto - jaLevadas);
+        if (itens.stream().mapToLong(Pedido.Item::quantidade).sum() > restantes) {
+            throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "TETO_DE_UNIDADES", restantes == 0
+                    ? "Você já levou o máximo de " + teto + " unidades por dia desta loja de demonstração"
+                    : "Hoje você ainda pode levar " + restantes + " de " + teto + " unidades desta loja de demonstração",
+                    Map.of("teto", teto, "restantes", restantes));
+        }
+    }
+
     public String resumir(DadosDaCompra c) {
         return ResumoHelper.sha256(c.email() + "\n" + c.totalCentavos() + "\n" + c.cenario() + "\n" + c.uf());
     }

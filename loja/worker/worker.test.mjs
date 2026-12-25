@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import worker, { origem, rede } from './index.js';
+import worker, { marcaDoVisitante, origem, rede } from './index.js';
 
 const livre = { limit: async () => ({ success: true }) };
 const env = { SEGREDO_DA_BORDA: 'segredo-da-borda-de-teste', LIMITE_DE_COMPRAS: livre, LIMITE_DE_ESCRITAS: livre, CATALOGO: 'https://catalogo.test', PEDIDOS: 'https://pedidos.test', ASSETS: { fetch: async () => new Response('página') } };
@@ -71,4 +71,18 @@ test('endereços IPv6 da mesma rede dividem a conta', () => {
   assert.equal(rede('2001:db8::1'), '2001:db8:0:0');
   assert.notEqual(rede('2001:db8:1:2::1'), rede('2001:db8:1:3::1'));
   assert.equal(rede('203.0.113.7'), '203.0.113.7');
+});
+
+test('a compra leva uma marca da rede, nunca o endereço, e o visitante não escolhe a própria marca', async () => {
+  const marcas = [];
+  globalThis.fetch = async (_, opcoes) => { marcas.push([...opcoes.headers]); return new Response('{}'); };
+  const comprar = (ip) => chamar('/api/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip, 'X-Porcia-Visitante': 'f'.repeat(64) } });
+  for (const ip of ['2001:db8:1:2::1', '2001:db8:1:2::9', '203.0.113.7']) await comprar(ip);
+  const [a, b, c] = marcas.map((m) => new Map(m).get('x-porcia-visitante'));
+  assert.match(a, /^[0-9a-f]{64}$/);
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+  assert.notEqual(a, 'f'.repeat(64));
+  assert.notEqual(c, await marcaDoVisitante('203.0.113.7', 'outro segredo'));
+  assert.doesNotMatch(JSON.stringify(marcas), /203\.0\.113\.7|2001:db8/);
 });

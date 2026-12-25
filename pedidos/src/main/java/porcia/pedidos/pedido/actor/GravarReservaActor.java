@@ -18,11 +18,13 @@ public class GravarReservaActor {
     private final PedidoDAO pedidos;
     private final EstoqueDAO estoque;
     private final UsarVezActor usarVez;
+    private final ConferirTetoActor conferirTeto;
 
-    GravarReservaActor(PedidoDAO pedidos, EstoqueDAO estoque, UsarVezActor usarVez) {
+    GravarReservaActor(PedidoDAO pedidos, EstoqueDAO estoque, UsarVezActor usarVez, ConferirTetoActor conferirTeto) {
         this.pedidos = pedidos;
         this.estoque = estoque;
         this.usarVez = usarVez;
+        this.conferirTeto = conferirTeto;
     }
 
     /** Falso se outra chamada com a mesma chave gravou antes. */
@@ -34,6 +36,7 @@ public class GravarReservaActor {
         if (!pedidos.criar(novo)) {
             return false;
         }
+        conferirTeto.executar(novo);
         usarVez.executar(novo.sessao());
         for (Pedido.Item item : novo.itens()) {
             if (!estoque.reservar(item.produtoId(), item.quantidade())) {

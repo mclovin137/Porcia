@@ -18,15 +18,18 @@ public class LimparVencidosActor {
     private final FilaDAO fila;
     private final PedidoDAO pedidos;
     private final Duration guardarEmail;
+    private final Duration periodoDoTeto;
 
     LimparVencidosActor(LimparEventosActor limparEventos, ICarrinhoDAO carrinhos, FreteDAO fretes, FilaDAO fila,
-                        PedidoDAO pedidos, @ConfigProperty(name = "porcia.avisos.guardar-email") Duration guardarEmail) {
+                        PedidoDAO pedidos, @ConfigProperty(name = "porcia.avisos.guardar-email") Duration guardarEmail,
+                        @ConfigProperty(name = "porcia.visitante.periodo") Duration periodoDoTeto) {
         this.limparEventos = limparEventos;
         this.carrinhos = carrinhos;
         this.fretes = fretes;
         this.fila = fila;
         this.pedidos = pedidos;
         this.guardarEmail = guardarEmail;
+        this.periodoDoTeto = periodoDoTeto;
     }
 
     public void executar() {
@@ -35,5 +38,6 @@ public class LimparVencidosActor {
         fretes.apagarVencidos();
         fila.apagarAntigos();
         pedidos.esquecerEmails(guardarEmail);
+        pedidos.esquecerVisitantes(periodoDoTeto);
     }
 }

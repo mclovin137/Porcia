@@ -130,7 +130,7 @@ class CaixaTest {
 
     /** Pedido reservado por um processo que caiu antes de cobrar. */
     private UUID reservado(Cenario cenario) {
-        return reservar.executar(sessao, "chave-da-queda", builder.dados(compra(cenario), true)).pedido().id();
+        return reservar.executar(null, sessao, "chave-da-queda", builder.dados(compra(cenario), true)).pedido().id();
     }
 
     private void chegarAHora(boolean vencer) {
@@ -151,7 +151,7 @@ class CaixaTest {
 
     @Test
     void aprovadoConfirmaVendeEEnviaUmEmailMesmoComEventoRepetido() {
-        PedidoDTO p = comprar.executar(sessao, "chave-1234", compra(null)).pedido();
+        PedidoDTO p = comprar.executar(null, sessao, "chave-1234", compra(null)).pedido();
         conferir(EstadoDoPedido.CONFIRMADO, p.id(), 9, 1);
         List<Evento> eventos = new ArrayList<>();
         assertEquals(1, publicarPendentes.executar(eventos::addAll));
@@ -166,7 +166,7 @@ class CaixaTest {
 
     @Test
     void recusadoDevolveOEstoqueENaoAvisa() {
-        UUID id = comprar.executar(sessao, "chave-1234", compra(Cenario.RECUSAR)).pedido().id();
+        UUID id = comprar.executar(null, sessao, "chave-1234", compra(Cenario.RECUSAR)).pedido().id();
         conferir(EstadoDoPedido.RECUSADO, id, 10, 0);
         assertEquals(0, publicarPendentes.executar(e -> { }));
     }
@@ -228,7 +228,7 @@ class CaixaTest {
 
     @Test
     void quedaDepoisDeConfirmarNaoPerdeOEvento() {
-        UUID id = comprar.executar(sessao, "chave-1234", compra(null)).pedido().id();
+        UUID id = comprar.executar(null, sessao, "chave-1234", compra(null)).pedido().id();
         assertThrows(IllegalStateException.class, () -> publicarPendentes.executar(e -> {
             throw new IllegalStateException("caiu enviando");
         }));
@@ -240,7 +240,7 @@ class CaixaTest {
     /** Quem tomou posse do aviso caiu: por um minuto ninguém mexe; depois outro processo envia. */
     @Test
     void quedaComAPosseDoAviso() {
-        UUID id = comprar.executar(sessao, "chave-1234", compra(null)).pedido().id();
+        UUID id = comprar.executar(null, sessao, "chave-1234", compra(null)).pedido().id();
         banco.executar("insert into aviso (pedido_id, posse_ate) values (?, now() + interval '1 minute')", id);
         assertThrows(RuntimeException.class, () -> publicarPendentes.executar(new PublicadorDireto(tratar::executar)));
         assertNull(pedidos.buscarDaSessao(id, sessao).orElseThrow().avisadoEm());
@@ -253,7 +253,7 @@ class CaixaTest {
     @Test
     void replicasNaoDisputamOMesmoPedido() throws Exception {
         for (int i = 0; i < 8; i++) {
-            reservar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-" + i + "-abcd", Loja.dados(compra(null)));
+            reservar.executar(null, Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-" + i + "-abcd", Loja.dados(compra(null)));
         }
         chegarAHora(false);
         int total = 0;
@@ -319,11 +319,11 @@ class CaixaTest {
     /** O e-mail sai dos pedidos que já acabaram, e a conta do estoque continua fechando. */
     @Test
     void emailEhEsquecidoDepoisDoPrazo() {
-        UUID antigo = comprar.executar(sessao, "chave-1234", compra(null)).pedido().id();
+        UUID antigo = comprar.executar(null, sessao, "chave-1234", compra(null)).pedido().id();
         publicarPendentes.executar(new PublicadorDireto(tratar::executar));
-        UUID semAviso = comprar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-5678", compra(null)).pedido().id();
+        UUID semAviso = comprar.executar(null, Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-5678", compra(null)).pedido().id();
         banco.executar("update pedido set alterado_em = now() - interval '31 days'");
-        UUID recente = comprar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-9012", compra(Cenario.RECUSAR)).pedido().id();
+        UUID recente = comprar.executar(null, Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-9012", compra(Cenario.RECUSAR)).pedido().id();
         assertEquals(1, pedidos.esquecerEmails(Duration.ofDays(30)));
         assertEquals("", email(antigo));
         assertEquals("", banco.buscar("select resumo from pedido where id = ?", r -> r.getString(1), antigo).orElseThrow());

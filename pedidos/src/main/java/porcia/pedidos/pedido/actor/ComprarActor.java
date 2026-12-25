@@ -38,9 +38,10 @@ public class ComprarActor {
         this.simulacao = simulacao;
     }
 
-    public Resultado executar(String sessao, String chave, CompraDTO compra) {
+    /** {@code visitante} vem da borda e só serve para o teto de unidades. */
+    public Resultado executar(String visitante, String sessao, String chave, CompraDTO compra) {
         DadosDaCompra dados = builder.dados(compra, simulacao);
-        ReservarPedidoActor.Reserva reserva = reservar.executar(sessao, chave, dados);
+        ReservarPedidoActor.Reserva reserva = reservar.executar(visitante, sessao, chave, dados);
         Pedido pedido = reserva.pedido();
         if (!reserva.novo()) {
             return new Resultado(builder.resposta(pedido), false);

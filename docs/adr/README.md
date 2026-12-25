@@ -91,3 +91,11 @@ As entradas da API recusam com 400 o campo que o DTO não declara, e todo 400 de
 ## 0014. O e-mail sai do pedido
 
 O endereço serve só para o aviso. Trinta dias depois do estado final ele é apagado, e o pedido continua para a conta do estoque. Na loja pública o prazo é de um dia, porque ali nenhum e-mail é enviado. Pedido confirmado cujo aviso ainda não saiu mantém o endereço.
+
+## 0015. Teto de unidades por visitante na loja pública
+
+O pagamento é falso, então levar o estoque inteiro não custa nada. Na loja pública, cada visitante leva no máximo 20 unidades em 24 horas (`porcia.visitante.teto`); pedido recusado ou expirado devolve o saldo. No ambiente local o teto fica desligado, porque a carga compra tudo de um endereço só.
+
+Sessão nova é de graça, por isso o visitante é a rede: o IPv4 ou o /64 em IPv6. O Worker manda a `pedidos` só um HMAC dela, e a marca é apagada depois de 24 horas. O endereço não passa por `pedidos` nem fica no banco. Sem marca válida, todos dividem um teto só.
+
+**Limites conhecidos:** quem divide o mesmo endereço, como numa empresa ou em rede móvel, divide o teto. Quem controla muitas redes ainda soma um teto para cada uma: seriam necessárias umas 54 para levar as 1.078 unidades. Trocar `PORCIA_BORDA_SEGREDO` zera as contas.

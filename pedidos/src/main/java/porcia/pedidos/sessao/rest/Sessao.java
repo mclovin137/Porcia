@@ -11,6 +11,7 @@ import java.util.HexFormat;
 public class Sessao {
 
     private String id;
+    private String visitante;
 
     public void definir(String cookie) {
         try {
@@ -18,6 +19,14 @@ public class Sessao {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    public void identificar(String marca) {
+        visitante = marca;
+    }
+
+    public String visitante() {
+        return visitante;
     }
 
     public String id() {
