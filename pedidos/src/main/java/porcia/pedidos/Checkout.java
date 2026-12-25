@@ -1,0 +1,137 @@
+package porcia.pedidos;
+
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
+import porcia.comum.ErroNegocio;
+
+/** Transforma o carrinho em pedido com estoque reservado, uma vez por chave de idempotência. */
+@ApplicationScoped
+class Checkout {
+
+    private static final Logger REGISTRO = Logger.getLogger(Checkout.class);
+
+    /** {@code novo} é falso quando a chave já tinha um pedido. */
+    record Resultado(Pedido pedido, boolean novo) {
+    }
+
+    private final Carrinhos carrinhos;
+    private final CopiaDoCatalogo catalogo;
+    private final Estoque estoque;
+    private final Pedidos pedidos;
+    private final Duration validade;
+
+    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos,
+             @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
+        this.carrinhos = carrinhos;
+        this.catalogo = catalogo;
+        this.estoque = estoque;
+        this.pedidos = pedidos;
+        this.validade = validade;
+    }
+
+    Resultado comprar(String sessao, String chave, Compra compra) {
+        String resumo = resumir(compra);
+        Optional<Resultado> repetido = repetido(sessao, chave, resumo);
+        if (repetido.isPresent()) {
+            return repetido.get();
+        }
+        List<ItemCarrinho> carrinho = carrinhos.ler(sessao);
+        if (carrinho.isEmpty()) {
+            // A chamada gêmea pode ter terminado e esvaziado o carrinho entre as duas leituras acima.
+            return repetido(sessao, chave, resumo).orElseThrow(() -> new ErroNegocio(422, "CARRINHO_VAZIO", "O carrinho está vazio ou venceu"));
+        }
+        List<Pedido.Item> itens = comPrecoAtual(carrinho);
+        conferirTotal(itens, compra.totalCentavos());
+
+        UUID id = UUID.randomUUID();
+        boolean criado = QuarkusTransaction.requiringNew().call(() -> reservar(id, sessao, chave, resumo, compra, itens));
+        Pedido pedido = pedidos.porChave(sessao, chave).map(g -> conferirResumo(g, resumo)).orElseThrow();
+        if (criado) {
+            esvaziar(sessao, itens);
+        }
+        return new Resultado(pedido, criado);
+    }
+
+    private Optional<Resultado> repetido(String sessao, String chave, String resumo) {
+        return pedidos.porChave(sessao, chave).map(g -> new Resultado(conferirResumo(g, resumo), false));
+    }
+
+    private static Pedido conferirResumo(Pedidos.Gravado g, String resumo) {
+        if (!g.resumo().equals(resumo)) {
+            throw new ErroNegocio(422, "CHAVE_REUTILIZADA", "Esta chave de idempotência já foi usada em outra compra");
+        }
+        return g.pedido();
+    }
+
+    /** Os itens vêm na ordem do id do produto, e é essa ordem que impede dois pedidos de travarem um ao outro. */
+    private boolean reservar(UUID id, String sessao, String chave, String resumo, Compra compra, List<Pedido.Item> itens) {
+        if (!pedidos.criar(id, sessao, chave, resumo, compra.email(), total(itens), OffsetDateTime.now().plus(validade))) {
+            return false;
+        }
+        for (Pedido.Item item : itens) {
+            if (!estoque.reservar(item.produtoId(), item.quantidade())) {
+                throw new ErroNegocio(409, "ESGOTADO", item.nome() + " esgotou", Map.of("produtoId", item.produtoId()));
+            }
+            pedidos.incluir(id, item);
+        }
+        return true;
+    }
+
+    private List<Pedido.Item> comPrecoAtual(List<ItemCarrinho> carrinho) {
+        Map<Long, ProdutoCopia> produtos = catalogo.produtos(carrinho.stream().map(ItemCarrinho::produtoId).toList());
+        List<Pedido.Item> itens = new ArrayList<>();
+        for (ItemCarrinho i : carrinho) {
+            ProdutoCopia p = produtos.get(i.produtoId());
+            if (p == null || !p.ativo()) {
+                throw new ErroNegocio(409, "FORA_DE_LINHA", "Um produto do carrinho saiu de linha", Map.of("produtoId", i.produtoId()));
+            }
+            itens.add(new Pedido.Item(p.id(), p.nome(), i.quantidade(), p.precoCentavos()));
+        }
+        itens.sort(Comparator.comparingLong(Pedido.Item::produtoId));
+        return itens;
+    }
+
+    /** Nunca cobra um valor que a pessoa não viu. */
+    private static void conferirTotal(List<Pedido.Item> itens, long aceito) {
+        long atual = total(itens);
+        if (atual != aceito) {
+            throw new ErroNegocio(409, "TOTAL_MUDOU", "O total mudou desde que você abriu o carrinho", Map.of("totalCentavos", atual));
+        }
+    }
+
+    private static long total(List<Pedido.Item> itens) {
+        return itens.stream().mapToLong(i -> (long) i.precoCentavos() * i.quantidade()).sum();
+    }
+
+    /** O pedido já existe: se a limpeza falhar, sobra só um carrinho cheio, que não vale repetir a compra. */
+    private void esvaziar(String sessao, List<Pedido.Item> itens) {
+        try {
+            carrinhos.remover(sessao, itens.stream().map(Pedido.Item::produtoId).toList());
+        } catch (RuntimeException e) {
+            REGISTRO.warnf("carrinho não esvaziado: %s", e.getMessage());
+        }
+    }
+
+    private static String resumir(Compra c) {
+        try {
+            byte[] conteudo = (c.email() + "\n" + c.totalCentavos()).getBytes(StandardCharsets.UTF_8);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(conteudo));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

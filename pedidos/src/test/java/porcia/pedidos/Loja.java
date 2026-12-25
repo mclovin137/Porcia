@@ -1,0 +1,46 @@
+package porcia.pedidos;
+
+import java.util.List;
+import java.util.UUID;
+import porcia.comum.Banco;
+import porcia.comum.eventos.ProdutoAlterado;
+
+/** Prepara produto, estoque e carrinho sem passar pela rede. */
+final class Loja {
+
+    static final int CAFE = 101;
+    static final int MEL = 102;
+    static final int PRECO_CAFE = 2000;
+    static final int PRECO_MEL = 3500;
+
+    private Loja() {
+    }
+
+    static void abrir(Banco banco, CopiaDoCatalogo catalogo, Estoque estoque, int cafe, int mel) {
+        banco.executar("delete from pedido_item");
+        banco.executar("delete from pedido");
+        banco.executar("delete from estoque");
+        catalogo.aplicar(new ProdutoAlterado(CAFE, System.nanoTime(), "Café", PRECO_CAFE, 500, 700, true));
+        catalogo.aplicar(new ProdutoAlterado(MEL, System.nanoTime(), "Mel", PRECO_MEL, 500, 700, true));
+        estoque.definirInicial(CAFE, cafe);
+        estoque.definirInicial(MEL, mel);
+    }
+
+    /** Devolve a sessão com um carrinho de um produto. */
+    static String sessaoCom(Carrinhos carrinhos, long produto, int quantidade, int preco) {
+        String sessao = UUID.randomUUID().toString();
+        carrinhos.gravar(sessao, new ItemCarrinho(produto, quantidade, preco));
+        return sessao;
+    }
+
+    static Compra compra(long total) {
+        return new Compra("ana@exemplo.test", total);
+    }
+
+    static void conferir(Estoque estoque) {
+        List<Estoque.Conferencia> erradas = estoque.conferir().stream().filter(c -> !c.certo()).toList();
+        if (!erradas.isEmpty()) {
+            throw new AssertionError("a conta do estoque não fecha: " + erradas);
+        }
+    }
+}
