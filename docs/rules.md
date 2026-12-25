@@ -24,7 +24,7 @@ Mudança que toque uma dessas regras traz o teste que a prova.
 - **Superfícies críticas:** as pastas `estoque`, `pedido`, `pagamento`, `cobranca`, `aviso`, `sessao` e `evento`, os filtros de acesso, migrações, políticas da AWS e de rede, e CI. Exigem a rodada curta do Neo **antes do merge na `dev`**, feita por quem não escreveu a mudança.
 - **Estrutura:** `porcia.<serviço>.<entidade>.<função>`, no fluxo REST → Actor → service, builder, DAO e integração ([decisão 0010](adr/README.md)). Quem quiser outra organização abre a decisão antes do código. Antes de escrever backend, ler a seção A do playbook do Puck.
 - **Fronteiras:** catálogo é dono do produto e do preço; pedidos é dono do estoque. Um serviço não lê o esquema do outro. As regras de import RA-001 (catálogo), RA-002 (pedidos), RA-003 (comum) e RA-004 a RA-013 (camadas) estão em `docs/arquitetura/restricoes.json`, e `scripts/ci/architecture-review.sh` confere o resto.
-- **Dados pessoais:** o e-mail fica só em `pedido`, e é apagado depois do prazo ([decisão 0014](adr/README.md)). Não entra em evento, log nem métrica. O banco guarda só o resumo do cookie da sessão.
+- **Dados pessoais:** o e-mail fica só em `pedido`, e é apagado depois do prazo ([decisão 0014](adr/README.md)). Não entra em evento, log nem métrica. O banco guarda só o resumo do cookie da sessão. O endereço de rede não chega a `pedidos`: vem um HMAC, apagado em 24 horas (decisão 0015).
 - **Local e público:** diferença de ambiente é escolha de implementação por configuração, em `Montagem.java`. O mesmo `scripts/contrato.py` roda nos dois.
 - **Branch e merge:** PR para `dev`; `main` só recebe versões. Merge, release e deploy dependem de autorização do dono.
 - **Idioma:** pt-BR em código de domínio, documentação e commits.

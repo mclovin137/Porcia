@@ -20,5 +20,5 @@ setsid loja/node_modules/.bin/wrangler dev --config loja/wrangler.jsonc --port 8
 for _ in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:8787/api/produtos && curl -fs -o /dev/null "http://127.0.0.1:8182/api/disponibilidade?produto=1" && break; sleep 2; done
 # A administração não passa pelo Worker: produto vai direto ao catálogo e estoque direto a pedidos.
 python3 scripts/semear.py http://127.0.0.1:8181 --pedidos http://127.0.0.1:8182 > /dev/null
-{ python3 scripts/verificar-contrato.py tests/contrato/casos.json --base-url http://127.0.0.1:8787 && python3 scripts/contrato.py http://127.0.0.1:8787 && [ "$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8182/api/carrinho)" = 401 ] && echo "ok     sem o Worker, a loja não responde"; } || { compose logs --tail 30; tail -20 .contexto/worker.txt; exit 1; }
+{ python3 scripts/verificar-contrato.py tests/contrato/casos.json --base-url http://127.0.0.1:8787 && python3 scripts/contrato.py http://127.0.0.1:8787 && python3 scripts/prova-teto.py http://127.0.0.1:8787 && [ "$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8182/api/carrinho)" = 401 ] && echo "ok     sem o Worker, a loja não responde"; } || { compose logs --tail 30; tail -20 .contexto/worker.txt; exit 1; }
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | grep porcia-publica

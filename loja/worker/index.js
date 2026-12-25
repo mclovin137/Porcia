@@ -8,6 +8,7 @@ const METODOS = new Set(['GET', 'POST', 'PUT', 'DELETE']);
 const REPASSAR = ['accept', 'content-type', 'cookie', 'idempotency-key'];
 const DEVOLVER = ['content-type', 'set-cookie', 'cache-control', 'retry-after'];
 const REPASSAR_SEGREDO = 'X-Porcia-Borda';
+const VISITANTE = 'X-Porcia-Visitante';
 const PRAZO_MS = 25_000;
 const CORPO_MAXIMO = 64 * 1024;
 
@@ -38,11 +39,20 @@ export function rede(ip) {
   return [...antes, ...zeros, ...depois].slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
 }
 
+const redeDe = (pedido) => rede(pedido.headers.get('cf-connecting-ip') ?? 'sem-endereco');
+
+/** Marca de quem compra, para o teto de unidades. Pedidos reconhece a mesma rede sem nunca receber o endereço. */
+export async function marcaDoVisitante(quem, segredo) {
+  const texto = new TextEncoder();
+  const chave = await crypto.subtle.importKey('raw', texto.encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const marca = await crypto.subtle.sign('HMAC', chave, texto.encode(`visitante:${quem}`));
+  return [...new Uint8Array(marca)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Por endereço, em cada ponto da Cloudflare. A contagem é aproximada: freia quem esvazia a loja, não substitui a fila. */
 async function dentroDoLimite(caminho, pedido, env) {
-  const quem = rede(pedido.headers.get('cf-connecting-ip') ?? 'sem-endereco');
   const limite = caminho === '/api/pedidos' ? env.LIMITE_DE_COMPRAS : env.LIMITE_DE_ESCRITAS;
-  return (await limite.limit({ key: quem })).success;
+  return (await limite.limit({ key: redeDe(pedido) })).success;
 }
 
 export default {
@@ -65,7 +75,12 @@ export default {
     if (corpo && corpo.byteLength > CORPO_MAXIMO) return recusar(413, 'GRANDE', 'Pedido grande demais');
     try {
       const cabecalhosDeIda = escolher(pedido.headers, REPASSAR);
-      if (env.SEGREDO_DA_BORDA) cabecalhosDeIda.set(REPASSAR_SEGREDO, `Bearer ${env.SEGREDO_DA_BORDA}`);
+      if (env.SEGREDO_DA_BORDA) {
+        cabecalhosDeIda.set(REPASSAR_SEGREDO, `Bearer ${env.SEGREDO_DA_BORDA}`);
+        if (pedido.method === 'POST' && url.pathname === '/api/pedidos') {
+          cabecalhosDeIda.set(VISITANTE, await marcaDoVisitante(redeDe(pedido), env.SEGREDO_DA_BORDA));
+        }
+      }
       const r = await fetch(new URL(url.pathname + url.search, destino), {
         method: pedido.method, headers: cabecalhosDeIda, body: corpo, redirect: 'manual', signal: AbortSignal.timeout(PRAZO_MS),
       });

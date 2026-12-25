@@ -35,7 +35,7 @@ class PedidoREST {
     @POST
     public RestResponse<PedidoDTO> comprar(@HeaderParam("Idempotency-Key") @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{8,64}") String chave,
                                            @Valid @NotNull CompraDTO compra) {
-        ComprarActor.Resultado r = comprar.executar(sessao.id(), chave, compra);
+        ComprarActor.Resultado r = comprar.executar(sessao.visitante(), sessao.id(), chave, compra);
         return RestResponse.status(r.novo() ? RestResponse.Status.CREATED : RestResponse.Status.OK, r.pedido());
     }
 

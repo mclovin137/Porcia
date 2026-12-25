@@ -12,7 +12,7 @@ Comandos e alcance; resultados ficam nos PRs. Os testes precisam de Docker.
 | `scripts/porcia subir` | O ambiente inteiro num comando | — |
 | `python3 scripts/verificar-contrato.py tests/contrato/casos.json` | Forma das respostas e das recusas, com a loja local no ar | Uma chamada por caso, sem sessão |
 | `python3 scripts/contrato.py <endereço>` | A compra inteira, local ou pública | Compra de verdade: gasta estoque |
-| `scripts/publica-local.sh` | A versão pública e o Worker, sem conta | Não mede o tempo para acordar |
+| `scripts/publica-local.sh` | A versão pública e o Worker, sem conta, e que um endereço não esvazia a loja | Não mede o tempo para acordar |
 | `scripts/provas.sh publicacao` | Troca de versão sob carga sem erro HTTP | Resultado depende de folga de CPU |
 | `scripts/provas.sh queda` | Mata pedidos e pagamento e confere estoque, cobrança e e-mail | Momentos sorteados; os passos exatos estão em `CaixaTest` |
 | `scripts/provas.sh escala` | O catálogo cresce sem erro | — |

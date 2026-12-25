@@ -36,10 +36,10 @@ public class PedidoDAO {
     public boolean criar(NovoPedido n) {
         DadosDaCompra compra = n.compra();
         return banco.executar("""
-                insert into pedido (id, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
-                values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
-                on conflict on constraint pedido_unico_por_chave do nothing""", n.id(), n.sessao(), n.chave(), n.resumo(), compra.email(),
-                compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), n.freteCentavos(), n.totalCentavos(), n.validade()) == 1;
+                insert into pedido (id, visitante, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
+                values (?, ?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
+                on conflict on constraint pedido_unico_por_chave do nothing""", n.id(), n.visitante(), n.sessao(), n.chave(), n.resumo(),
+                compra.email(), compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), n.freteCentavos(), n.totalCentavos(), n.validade()) == 1;
     }
 
     public void incluir(UUID pedido, Pedido.Item item) {
@@ -77,6 +77,24 @@ public class PedidoDAO {
     /** Pedido de outra sessão é tratado como inexistente. */
     public Optional<Pedido> buscarDaSessao(UUID id, String sessao) {
         return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(PedidoGravado::pedido);
+    }
+
+    /** Vale até o fim da transação. */
+    public void travarVisitante(String visitante) {
+        banco.buscar("select 1 from pg_advisory_xact_lock(hashtextextended(?, 0))", r -> r.getInt(1), visitante);
+    }
+
+    /** O que está com o visitante agora: o que voltou ao estoque não conta. */
+    public long unidadesDoVisitante(String visitante, Duration periodo) {
+        return banco.buscar("""
+                select coalesce(sum(i.quantidade), 0) from pedido p join pedido_item i on i.pedido_id = p.id
+                 where p.visitante = ? and p.criado_em > now() - make_interval(secs => ?)
+                   and p.estado in ('RESERVADO', 'EM_ANALISE', 'CONFIRMADO')""", r -> r.getLong(1), visitante, (double) periodo.toSeconds()).orElseThrow();
+    }
+
+    public int esquecerVisitantes(Duration idade) {
+        return banco.executar("update pedido set visitante = null where visitante is not null and criado_em < now() - make_interval(secs => ?)",
+                (double) idade.toSeconds());
     }
 
     /** O pedido continua inteiro para a conta do estoque; só deixa de apontar para uma pessoa. O resumo sai junto: com ele daria para confirmar um palpite. */
