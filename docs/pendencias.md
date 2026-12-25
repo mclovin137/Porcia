@@ -11,6 +11,7 @@ Atualizado em 25/12/2026.
 | Revisão humana e do Neo | Estoque, pagamento, políticas e workflows | Promoção para `main` |
 | [Decisões](adr/README.md) 0001 a 0009 | Aceitar ou mudar. As 0002 e 0003 mudam a especificação | — |
 | Secret `NVD_API_KEY` | Chave gratuita em nvd.nist.gov/developers | `security-review` da CI completa |
+| Argo CD pelo `main` | Depois da primeira versão, rodar `scripts/porcia argo`. Exige os pacotes do GHCR públicos | Entrega contínua no cluster |
 | Contas do Neon, Render e Cloudflare | [publicacao.md](publicacao.md) | URL pública, que fecha a etapa 0 |
 | Carga cheia | No notebook: `scripts/porcia subir --nativo` e `scripts/carga.sh` | Fecha a etapa 6 |
 | Ariel no ar | [PRD do frete](prd/etapa-7-frete.md) | Fecha a etapa 7 |
@@ -27,5 +28,9 @@ Máquina de 2 núcleos e 8 GB, com loja, banco, emulador e gerador de carga junt
 | Publicação sob carga | 3 de 5 rodadas sem nenhum erro em 16 mil chamadas cada; as outras duas com 0,2% e 0,9% ([detalhes](prd/etapa-5.md)) |
 | Escala | 505 respostas/s sem erro; o catálogo foi de 2 a 3 réplicas |
 | Catálogo nativo | Sobe em 1,8 s com 12 MB; na JVM, 11 s e 150 MB |
+
+No GitHub Actions, com 300 visitantes e 30 compras/s, as duas execuções passaram em tudo: publicação com 16,7 mil chamadas sem nenhum erro, queda sem perda, rede fechada, 50 de 50 vendidas e p95 de até 6 ms na vitrine e 30 ms no checkout.
+
+O Argo CD sincronizou a loja a partir do GitHub e desfez uma mudança manual em menos de 25 segundos.
 
 O teto de 10 réplicas não foi exercitado: com 2 núcleos, não há CPU que o provoque.
