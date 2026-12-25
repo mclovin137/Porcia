@@ -115,6 +115,17 @@ class CarrinhoApiTest {
         assertTrue(copia.buscar(List.of(60L)).containsKey(60L), "o evento deveria ter chegado");
     }
 
+    /** Um catálogo mais novo pode mandar um campo que esta versão ainda não conhece. */
+    @Test
+    void eventoComCampoNovoEhAceito() {
+        String corpo = "{\"produtoId\":71,\"versao\":1,\"nome\":\"Granola\",\"precoCentavos\":900,\"pesoGramas\":500,\"volumeCm3\":900,"
+                + "\"ativo\":true,\"cor\":\"azul\"}";
+        given().header("Authorization", "Bearer token-de-teste-dos-eventos").contentType("application/json")
+                .body(List.of(Map.of("id", UUID.randomUUID(), "tipo", "ProdutoAlterado", "corpo", corpo, "origem", "nova"))).post("/interno/eventos")
+                .then().statusCode(204);
+        assertTrue(copia.buscar(List.of(71L)).containsKey(71L));
+    }
+
     @Test
     void entradaInternaExigeToken() throws Exception {
         String corpo = json.writeValueAsString(List.of(new Evento(UUID.randomUUID(), "ProdutoAlterado",

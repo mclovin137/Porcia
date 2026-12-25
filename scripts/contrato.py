@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""O mesmo contrato para a loja local e para a pública: python3 scripts/contrato.py http://porcia.localhost:8080
+"""O contrato que depende de sessão, da vitrine à confirmação: python3 scripts/contrato.py http://porcia.localhost:8080
+
+O que cabe numa chamada só (forma da resposta e recusas) está em tests/contrato/casos.json.
 
 Usa só o que um visitante alcança. Compra de verdade (o pagamento é falso), então gasta algumas unidades do estoque.
 """

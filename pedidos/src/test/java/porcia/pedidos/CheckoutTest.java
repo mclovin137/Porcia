@@ -2,6 +2,7 @@ package porcia.pedidos;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -225,7 +226,13 @@ class CheckoutTest {
     void apiRecusaChaveEEmailInvalidos() {
         given().contentType("application/json").body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1)).post("/api/pedidos").then().statusCode(400);
         given().header("Idempotency-Key", CHAVE).contentType("application/json").body(Map.of("email", "sem-arroba", "totalCentavos", 1)).post("/api/pedidos")
-                .then().statusCode(400);
+                .then().statusCode(400).body("codigo", equalTo("ENTRADA_INVALIDA")).body("detalhe.email", notNullValue());
+        given().header("Idempotency-Key", CHAVE).contentType("application/json")
+                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1, "estado", "CONFIRMADO")).post("/api/pedidos")
+                .then().statusCode(400).body("detalhe.estado", equalTo("não aceito"));
+        given().header("Idempotency-Key", CHAVE).contentType("application/json")
+                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1, "cenario", "OUTRO")).post("/api/pedidos")
+                .then().statusCode(400).body("detalhe.cenario", equalTo("não aceito"));
         given().header("Idempotency-Key", CHAVE).contentType("application/json").body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1))
                 .post("/api/pedidos").then().statusCode(422).body("codigo", equalTo("CARRINHO_VAZIO"));
         given().get("/api/pedidos/" + UUID.randomUUID()).then().statusCode(404);

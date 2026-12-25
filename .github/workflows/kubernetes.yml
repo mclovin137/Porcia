@@ -40,7 +40,9 @@ jobs:
       - name: Subir com um comando
         run: scripts/porcia subir
       - name: Contrato da API
-        run: python3 scripts/contrato.py http://porcia.localhost:8080
+        run: |
+          python3 scripts/verificar-contrato.py tests/contrato/casos.json
+          python3 scripts/contrato.py http://porcia.localhost:8080
       - name: Rede fechada
         run: scripts/provas.sh rede
       - name: Publicar durante a carga

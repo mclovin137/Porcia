@@ -59,7 +59,22 @@ Regras que o playbook deixa em aberto:
 - Interface recebe o prefixo `I` e só existe com duas implementações ou mais, como manda a seção 21 do mesmo playbook. DAO com uma implementação é classe concreta.
 - Eventos em `comum` ficam em `evento.dto`, sem o sufixo `DTO`: o nome da classe é o tipo gravado na outbox, e trocá-lo mudaria o contrato entre os serviços.
 
-As fronteiras são conferidas em `docs/arquitetura/restricoes.json`. **Custo:** mais arquivos e mais métodos públicos, porque o Java só esconde dentro do mesmo pacote.
+| Regra | Função | Não importa |
+|---|---|---|
+| RA-004 | `rest` | dao, service, builder, dominio, integracao, rotina |
+| RA-005 | `rotina` | dao, service, builder, dominio, rest |
+| RA-006 | `actor` | rest, rotina |
+| RA-007 | `service` | todas, menos dominio e helper |
+| RA-008 | `builder` | todas, menos dominio, dto e helper |
+| RA-009 | `dao` | todas, menos dominio e helper. Exceção: `OutboxDAO` grava o envelope `Evento` |
+| RA-010 | `dominio` | todas |
+| RA-011 | `helper` | todas |
+| RA-012 | `integracao` | rest, rotina, actor, service, builder, dao. Exceção: `PagamentoEmbutido` chama os actors do pagamento falso, que na loja local ficam em outro processo |
+| RA-013 | `dto` | todas, menos dominio (só enum) e helper |
+
+A CI confere a tabela por `docs/arquitetura/restricoes.json`. `scripts/ci/architecture-review.sh` confere o que não é import entre pastas: SQL só em `dao`, e domínio sem framework, JDBC nem serialização.
+
+**Custo:** mais arquivos e mais métodos públicos, porque o Java só esconde dentro do mesmo pacote.
 
 ## 0011. Recusa sem status HTTP
 
@@ -68,3 +83,7 @@ As fronteiras são conferidas em `docs/arquitetura/restricoes.json`. **Custo:** 
 ## 0012. Alcance do Object Calisthenics
 
 Vale para domínio, service, actor, builder e helper, sempre que deixar a regra mais clara. DTO, configuração e integração ficam fora das regras sobre número de campos e acessores. Não há limite fixo de linhas ou de dependências além do que o Checkstyle já cobra.
+
+## 0013. Campo não declarado é recusado, menos em evento
+
+As entradas da API recusam com 400 o campo que o DTO não declara, e todo 400 de validação traz o mesmo corpo das outras recusas, com o código `ENTRADA_INVALIDA`. Evento é a exceção: quem consome ignora campo novo, para que um serviço possa ser publicado antes do outro.
