@@ -47,6 +47,7 @@ def existentes(base):
 
 def semear(base, pedidos, estoque):
     atuais = existentes(base)
+    cadastrados = []
     for p in json.loads((RAIZ / "loja" / "produtos.json").read_text()):
         cadastro = {k: p[k] for k in ("nome", "descricao", "precoCentavos", "pesoGramas", "volumeCm3")}
         codigo = atuais.get(p["nome"])
@@ -57,6 +58,24 @@ def semear(base, pedidos, estoque):
         chamar(base, "PUT", f"/api/admin/produtos/{codigo}/foto", (RAIZ / "loja" / "fotos" / f"{p['foto']}.webp").read_bytes(), "image/webp")
         chamar(pedidos, "PUT", f"/api/admin/estoque/{codigo}", {"inicial": p["estoque"] if estoque is None else estoque})
         print(f"{codigo:>4}  {p['nome']}")
+        cadastrados.append(codigo)
+    for codigo in cadastrados:
+        esperar_copia(pedidos, codigo)
+
+
+def esperar_copia(pedidos, codigo):
+    """O produto chega a pedidos por evento. Antes disso, a loja o mostra mas ele não entra no carrinho."""
+    limite = time.monotonic() + 90
+    while True:
+        try:
+            chamar(pedidos, "PUT", f"/api/carrinho/itens/{codigo}", {"quantidade": 1})
+            return
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+        if time.monotonic() > limite:
+            sys.exit(f"o produto {codigo} não chegou a pedidos em 90 s: a publicação de eventos está parada?")
+        time.sleep(0.5)
 
 
 def main():
