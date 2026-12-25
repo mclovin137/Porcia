@@ -21,11 +21,11 @@ import porcia.pedidos.Carrinhos;
 import porcia.pedidos.Compra;
 import porcia.pedidos.CopiaDoCatalogo;
 import porcia.pedidos.Estoque;
-import porcia.pedidos.Fila;
 import porcia.pedidos.ItemCarrinho;
 import porcia.pedidos.Pedido;
 import porcia.pedidos.Pedidos;
 import porcia.pedidos.ProdutoCopia;
+import porcia.pedidos.fila.actor.ExigirVezActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
 
 /** Transforma o carrinho em pedido, uma vez por chave de idempotência. Aqui o estoque é reservado e nada é cobrado. */
@@ -40,17 +40,17 @@ public class ReservarPedidoActor {
     private final CopiaDoCatalogo catalogo;
     private final Estoque estoque;
     private final Pedidos pedidos;
-    private final Fila fila;
+    private final ExigirVezActor exigirVez;
     private final CotarFreteActor cotarFrete;
     private final Duration validade;
 
-    ReservarPedidoActor(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Fila fila,
+    ReservarPedidoActor(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, ExigirVezActor exigirVez,
                         CotarFreteActor cotarFrete, @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
         this.estoque = estoque;
         this.pedidos = pedidos;
-        this.fila = fila;
+        this.exigirVez = exigirVez;
         this.cotarFrete = cotarFrete;
         this.validade = validade;
     }
@@ -67,7 +67,7 @@ public class ReservarPedidoActor {
             return repetido(sessao, chave, resumo)
                     .orElseThrow(() -> new ErroNegocio(MotivoDaRecusa.SEM_SENTIDO, "CARRINHO_VAZIO", "O carrinho está vazio ou venceu"));
         }
-        fila.exigirVez(sessao);
+        exigirVez.executar(sessao);
         List<Pedido.Item> itens = comPrecoAtual(carrinho);
         long frete = cotarFrete.executar(sessao, compra.uf(), carrinho).centavos();
         conferirTotal(total(itens) + frete, compra.totalCentavos());
