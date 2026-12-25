@@ -30,7 +30,7 @@ public class CopiaDoCatalogo {
                 e.produtoId(), e.nome(), e.precoCentavos(), e.pesoGramas(), e.volumeCm3(), e.ativo(), e.versao());
     }
 
-    Map<Long, ProdutoCopia> produtos(Collection<Long> ids) {
+    public Map<Long, ProdutoCopia> produtos(Collection<Long> ids) {
         List<ProdutoCopia> achados = banco.listar("select id, nome, preco_centavos, peso_gramas, volume_cm3, ativo from produto where id = any (?)",
                 ProdutoCopia::ler, (Object) ids.stream().mapToLong(Long::longValue).toArray());
         return achados.stream().collect(Collectors.toMap(ProdutoCopia::id, Function.identity()));

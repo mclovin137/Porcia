@@ -1,9 +1,11 @@
-package porcia.pedidos;
+package porcia.pedidos.frete.integracao;
 
 import java.util.Set;
+import porcia.pedidos.frete.dominio.Carga;
+import porcia.pedidos.frete.dominio.Frete;
 
 /** Estimativa da própria loja, saindo de Goiás: valor fixo por região mais um tanto por quilo. Serve de reserva quando o Ariel não responde. */
-class TransportePorTabela implements Transporte {
+public class TransportePorTabela implements ITransporte {
 
     private static final Set<String> PERTO = Set.of("GO", "DF");
     private static final Set<String> VIZINHOS = Set.of("MG", "MT", "MS", "TO", "BA", "SP");

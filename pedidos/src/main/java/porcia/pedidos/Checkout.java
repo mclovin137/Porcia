@@ -18,6 +18,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
+import porcia.pedidos.frete.actor.CotarFreteActor;
 
 /** Transforma o carrinho em pedido, uma vez por chave de idempotência: primeiro reserva o estoque, depois cobra. */
 @ApplicationScoped
@@ -35,10 +36,10 @@ class Checkout {
     private final Pedidos pedidos;
     private final Caixa caixa;
     private final Fila fila;
-    private final Fretes fretes;
+    private final CotarFreteActor cotarFrete;
     private final Duration validade;
 
-    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Caixa caixa, Fila fila, Fretes fretes,
+    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Caixa caixa, Fila fila, CotarFreteActor cotarFrete,
              @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
@@ -46,7 +47,7 @@ class Checkout {
         this.pedidos = pedidos;
         this.caixa = caixa;
         this.fila = fila;
-        this.fretes = fretes;
+        this.cotarFrete = cotarFrete;
         this.validade = validade;
     }
 
@@ -75,7 +76,7 @@ class Checkout {
         }
         fila.exigirVez(sessao);
         List<Pedido.Item> itens = comPrecoAtual(carrinho);
-        long frete = fretes.cotar(sessao, compra.uf(), carrinho).centavos();
+        long frete = cotarFrete.executar(sessao, compra.uf(), carrinho).centavos();
         conferirTotal(total(itens) + frete, compra.totalCentavos());
 
         UUID id = UUID.randomUUID();

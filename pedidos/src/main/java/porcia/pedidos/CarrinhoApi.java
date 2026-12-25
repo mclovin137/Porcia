@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
+import porcia.pedidos.frete.service.FreteService;
 import porcia.pedidos.sessao.rest.ComSessao;
 import porcia.pedidos.sessao.rest.Sessao;
 
@@ -39,13 +40,13 @@ class CarrinhoApi {
     private final Sessao sessao;
     private final Carrinhos carrinhos;
     private final CopiaDoCatalogo catalogo;
-    private final Fretes fretes;
+    private final FreteService frete;
 
-    CarrinhoApi(Sessao sessao, Carrinhos carrinhos, CopiaDoCatalogo catalogo, Fretes fretes) {
+    CarrinhoApi(Sessao sessao, Carrinhos carrinhos, CopiaDoCatalogo catalogo, FreteService frete) {
         this.sessao = sessao;
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
-        this.fretes = fretes;
+        this.frete = frete;
     }
 
     @GET
@@ -66,7 +67,7 @@ class CarrinhoApi {
                     p.precoCentavos() == item.precoCentavos() ? null : item.precoCentavos(), p.ativo()));
             total += p.ativo() ? (long) p.precoCentavos() * item.quantidade() : 0;
         }
-        return new Carrinho(linhas, total, fretes.ligado());
+        return new Carrinho(linhas, total, frete.ligado());
     }
 
     @PUT

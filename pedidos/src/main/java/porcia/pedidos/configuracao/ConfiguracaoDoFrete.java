@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.configuracao;
 
 import io.smallrye.config.ConfigMapping;
 import java.net.URI;
@@ -6,7 +6,7 @@ import java.time.Duration;
 import java.util.Optional;
 
 @ConfigMapping(prefix = "porcia.frete")
-interface ConfiguracaoDoFrete {
+public interface ConfiguracaoDoFrete {
     String onde();
 
     String origem();

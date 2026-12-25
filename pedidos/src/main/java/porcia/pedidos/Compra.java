@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import porcia.pagamento.cobranca.dominio.Cenario;
+import porcia.pedidos.frete.dto.FormatoDaUf;
 
 /**
  * O que a pessoa envia no checkout. {@code totalCentavos} é o valor que ela viu e aceitou; os produtos vêm do carrinho da sessão.
@@ -13,7 +14,5 @@ import porcia.pagamento.cobranca.dominio.Cenario;
  * destino, exigido só com o frete ligado.
  */
 record Compra(@NotBlank @Email @Size(max = 200) String email, @Min(1) long totalCentavos, Cenario cenario,
-              @Pattern(regexp = Compra.UF) String uf) {
-
-    static final String UF = "A[CLMP]|BA|CE|DF|ES|GO|M[AGST]|P[ABEIR]|R[JNORS]|S[CEP]|TO";
+              @Pattern(regexp = FormatoDaUf.REGEX) String uf) {
 }
