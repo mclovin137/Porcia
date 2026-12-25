@@ -16,6 +16,8 @@ import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.dominio.Pedido;
 import porcia.pedidos.pedido.dominio.PedidoEmAberto;
 import porcia.pedidos.pedido.dominio.PedidoGravado;
+import porcia.pedidos.pedido.dominio.UnidadesLevadas;
+import porcia.pedidos.pedido.dominio.Visitante;
 
 @ApplicationScoped
 public class PedidoDAO {
@@ -36,9 +38,9 @@ public class PedidoDAO {
     public boolean criar(NovoPedido n) {
         DadosDaCompra compra = n.compra();
         return banco.executar("""
-                insert into pedido (id, visitante, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
-                values (?, ?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
-                on conflict on constraint pedido_unico_por_chave do nothing""", n.id(), n.visitante(), n.sessao(), n.chave(), n.resumo(),
+                insert into pedido (id, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
+                values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
+                on conflict on constraint pedido_unico_por_chave do nothing""", n.id(), n.sessao(), n.chave(), n.resumo(),
                 compra.email(), compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), n.freteCentavos(), n.totalCentavos(), n.validade()) == 1;
     }
 
@@ -79,22 +81,28 @@ public class PedidoDAO {
         return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(PedidoGravado::pedido);
     }
 
-    /** Vale até o fim da transação. */
-    public void travarVisitante(String visitante) {
-        banco.buscar("select 1 from pg_advisory_xact_lock(hashtextextended(?, 0))", r -> r.getInt(1), visitante);
+    /** Vale até o fim da transação. A vizinhança contém a rede, por isso uma trava basta. */
+    public void travarVizinhanca(Visitante v) {
+        banco.buscar("select 1 from pg_advisory_xact_lock(hashtextextended(?, 0))", r -> r.getInt(1), v.vizinhanca());
     }
 
-    /** O que está com o visitante agora: o que voltou ao estoque não conta. */
-    public long unidadesDoVisitante(String visitante, Duration periodo) {
+    /** O que está com o visitante e com a vizinhança agora: o que voltou ao estoque não conta. */
+    public UnidadesLevadas unidadesLevadas(Visitante v, Duration periodo) {
         return banco.buscar("""
-                select coalesce(sum(i.quantidade), 0) from pedido p join pedido_item i on i.pedido_id = p.id
-                 where p.visitante = ? and p.criado_em > now() - make_interval(secs => ?)
-                   and p.estado in ('RESERVADO', 'EM_ANALISE', 'CONFIRMADO')""", r -> r.getLong(1), visitante, (double) periodo.toSeconds()).orElseThrow();
+                select coalesce(sum(i.quantidade) filter (where p.visitante = ?), 0), coalesce(sum(i.quantidade), 0)
+                  from pedido p join pedido_item i on i.pedido_id = p.id
+                 where p.vizinhanca = ? and p.criado_em > now() - make_interval(secs => ?)
+                   and p.estado in ('RESERVADO', 'EM_ANALISE', 'CONFIRMADO')""", r -> new UnidadesLevadas(r.getLong(1), r.getLong(2)),
+                v.marca(), v.vizinhanca(), (double) periodo.toSeconds()).orElseThrow();
+    }
+
+    public void marcar(UUID pedido, Visitante v) {
+        banco.executar("update pedido set visitante = ?, vizinhanca = ? where id = ?", v.marca(), v.vizinhanca(), pedido);
     }
 
     public int esquecerVisitantes(Duration idade) {
-        return banco.executar("update pedido set visitante = null where visitante is not null and criado_em < now() - make_interval(secs => ?)",
-                (double) idade.toSeconds());
+        return banco.executar("update pedido set visitante = null, vizinhanca = null where vizinhanca is not null "
+                + "and criado_em < now() - make_interval(secs => ?)", (double) idade.toSeconds());
     }
 
     /** O pedido continua inteiro para a conta do estoque; só deixa de apontar para uma pessoa. O resumo sai junto: com ele daria para confirmar um palpite. */

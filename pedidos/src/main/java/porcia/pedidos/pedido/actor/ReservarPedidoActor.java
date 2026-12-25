@@ -17,6 +17,7 @@ import porcia.pedidos.pedido.dao.PedidoDAO;
 import porcia.pedidos.pedido.dominio.DadosDaCompra;
 import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.dominio.Pedido;
+import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.service.PedidoService;
 import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
 
@@ -49,7 +50,7 @@ public class ReservarPedidoActor {
         this.validade = validade;
     }
 
-    public Reserva executar(String visitante, String sessao, String chave, DadosDaCompra compra) {
+    public Reserva executar(Visitante visitante, String sessao, String chave, DadosDaCompra compra) {
         String resumo = service.resumir(compra);
         Optional<Reserva> repetida = repetida(sessao, chave, resumo);
         if (repetida.isPresent()) {

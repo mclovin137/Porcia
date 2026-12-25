@@ -74,15 +74,6 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Atualizar os serviços no Render
-        env:
-          CATALOGO: ${{ secrets.RENDER_GATILHO_CATALOGO }}
-          PEDIDOS: ${{ secrets.RENDER_GATILHO_PEDIDOS }}
-        run: |
-          for app in PEDIDOS CATALOGO; do
-            imagem="ghcr.io%2Fmclovin137%2Fporcia%2F${app,,}%3A$GITHUB_SHA"
-            curl -fsS -o /dev/null "${!app}&imgURL=$imagem"
-          done
       # Sem segredo no ambiente e sem scripts de instalação: um pacote comprometido não encontra o token da Cloudflare.
       - name: Instalar a ferramenta de publicação
         working-directory: loja
@@ -98,6 +89,16 @@ jobs:
           for v in CATALOGO PEDIDOS; do [[ ${!v} == https://* ]] || { echo "falta a variável URL_$v" >&2; exit 1; }; done
           ./montar.sh
           ./node_modules/.bin/wrangler deploy --var "CATALOGO:$CATALOGO" --var "PEDIDOS:$PEDIDOS"
+      # Depois do Worker: pedidos precisa da marca do visitante, e a versão antiga dele ignora o cabeçalho a mais.
+      - name: Atualizar os serviços no Render
+        env:
+          CATALOGO: ${{ secrets.RENDER_GATILHO_CATALOGO }}
+          PEDIDOS: ${{ secrets.RENDER_GATILHO_PEDIDOS }}
+        run: |
+          for app in PEDIDOS CATALOGO; do
+            imagem="ghcr.io%2Fmclovin137%2Fporcia%2F${app,,}%3A$GITHUB_SHA"
+            curl -fsS -o /dev/null "${!app}&imgURL=$imagem"
+          done
       - name: Contrato na URL pública
         env:
           LOJA: ${{ vars.URL_LOJA }}

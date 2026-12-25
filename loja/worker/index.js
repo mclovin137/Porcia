@@ -9,6 +9,7 @@ const REPASSAR = ['accept', 'content-type', 'cookie', 'idempotency-key'];
 const DEVOLVER = ['content-type', 'set-cookie', 'cache-control', 'retry-after'];
 const REPASSAR_SEGREDO = 'X-Porcia-Borda';
 const VISITANTE = 'X-Porcia-Visitante';
+const VIZINHANCA = 'X-Porcia-Vizinhanca';
 const PRAZO_MS = 25_000;
 const CORPO_MAXIMO = 64 * 1024;
 
@@ -30,18 +31,21 @@ function escolher(cabecalhos, nomes) {
 }
 
 /** Uma casa recebe um /64 inteiro em IPv6: contar por endereço deixaria a mesma pessoa trocar de conta a cada compra. */
-export function rede(ip) {
+export function rede(ip, grupos = 4) {
   if (!ip.includes(':')) return ip;
   const [inicio, fim] = ip.split('::');
   const antes = inicio.split(':').filter(Boolean);
   const depois = (fim ?? '').split(':').filter(Boolean);
   const zeros = fim === undefined ? [] : Array(Math.max(0, 8 - antes.length - depois.length)).fill('0');
-  return [...antes, ...zeros, ...depois].slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
+  return [...antes, ...zeros, ...depois].slice(0, grupos).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
 }
 
-const redeDe = (pedido) => rede(pedido.headers.get('cf-connecting-ip') ?? 'sem-endereco');
+/** Um contrato de IPv6 pode ter um /56 ou um /48 inteiro, com centenas de redes /64. */
+const VIZINHANCA_EM_GRUPOS = 3;
+const enderecoDe = (pedido) => pedido.headers.get('cf-connecting-ip') ?? 'sem-endereco';
+const vizinhancaDe = (pedido) => rede(enderecoDe(pedido), VIZINHANCA_EM_GRUPOS);
 
-/** Marca de quem compra, para o teto de unidades. Pedidos reconhece a mesma rede sem nunca receber o endereço. */
+/** Marca de quem compra, para o teto de unidades. Pedidos reconhece a mesma rede sem receber o endereço nem a chave: com ela, testar todos os IPv4 leva horas. */
 export async function marcaDoVisitante(quem, segredo) {
   const texto = new TextEncoder();
   const chave = await crypto.subtle.importKey('raw', texto.encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -51,8 +55,10 @@ export async function marcaDoVisitante(quem, segredo) {
 
 /** Por endereço, em cada ponto da Cloudflare. A contagem é aproximada: freia quem esvazia a loja, não substitui a fila. */
 async function dentroDoLimite(caminho, pedido, env) {
-  const limite = caminho === '/api/pedidos' ? env.LIMITE_DE_COMPRAS : env.LIMITE_DE_ESCRITAS;
-  return (await limite.limit({ key: redeDe(pedido) })).success;
+  const uso = caminho === '/api/pedidos'
+    ? env.LIMITE_DE_COMPRAS.limit({ key: vizinhancaDe(pedido) })
+    : env.LIMITE_DE_ESCRITAS.limit({ key: rede(enderecoDe(pedido)) });
+  return (await uso).success;
 }
 
 export default {
@@ -67,6 +73,8 @@ export default {
     const vindoDe = pedido.headers.get('origin');
     if (pedido.method !== 'GET' && vindoDe !== null && vindoDe !== url.origin) return recusar(403, 'OUTRA_ORIGEM', 'Pedido de outra página recusado');
 
+    const compra = pedido.method === 'POST' && url.pathname === '/api/pedidos';
+    if (compra && (!env.SEGREDO_DO_VISITANTE || env.SEGREDO_DO_VISITANTE === env.SEGREDO_DA_BORDA)) return recusar(500, 'CONFIGURACAO', 'A loja está sem uma configuração e não pode vender agora.');
     if (pedido.method !== 'GET' && !(await dentroDoLimite(url.pathname, pedido, env))) {
       return recusar(429, 'MUITAS_CHAMADAS', 'Muitas tentativas em pouco tempo. Espere um minuto e tente de novo.');
     }
@@ -75,11 +83,10 @@ export default {
     if (corpo && corpo.byteLength > CORPO_MAXIMO) return recusar(413, 'GRANDE', 'Pedido grande demais');
     try {
       const cabecalhosDeIda = escolher(pedido.headers, REPASSAR);
-      if (env.SEGREDO_DA_BORDA) {
-        cabecalhosDeIda.set(REPASSAR_SEGREDO, `Bearer ${env.SEGREDO_DA_BORDA}`);
-        if (pedido.method === 'POST' && url.pathname === '/api/pedidos') {
-          cabecalhosDeIda.set(VISITANTE, await marcaDoVisitante(redeDe(pedido), env.SEGREDO_DA_BORDA));
-        }
+      if (env.SEGREDO_DA_BORDA) cabecalhosDeIda.set(REPASSAR_SEGREDO, `Bearer ${env.SEGREDO_DA_BORDA}`);
+      if (compra) {
+        cabecalhosDeIda.set(VISITANTE, await marcaDoVisitante(rede(enderecoDe(pedido)), env.SEGREDO_DO_VISITANTE));
+        cabecalhosDeIda.set(VIZINHANCA, await marcaDoVisitante(`vizinhanca:${vizinhancaDe(pedido)}`, env.SEGREDO_DO_VISITANTE));
       }
       const r = await fetch(new URL(url.pathname + url.search, destino), {
         method: pedido.method, headers: cabecalhosDeIda, body: corpo, redirect: 'manual', signal: AbortSignal.timeout(PRAZO_MS),
