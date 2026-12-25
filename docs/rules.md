@@ -1,18 +1,30 @@
-# Regras do projeto <nome>
+# Regras do projeto Pórcia
 
-Contrato do projeto, apontado por `AGENTS.md`/`CLAUDE.md`. A política global está em `~/.agents/rules.md` (níveis leve, normal e crítica; revisão e QA proporcionais ao risco). Regras abaixo só acrescentam ou restringem; não duplicam a política global.
+Contrato do projeto, apontado por `AGENTS.md`/`CLAUDE.md`. A política global está em `~/.agents/rules.md` (Puck v1.11.0). As regras abaixo só acrescentam ou restringem.
 
 ## Ordem de prioridades
 
 Segurança > desempenho > qualidade de código > tempo de desenvolvimento. Em conflito, a prioridade maior vence e a escolha fica registrada na PR.
 
+## A conta do estoque
+
+`inicial = disponível + reservado + vendido`, em qualquer instante. Todo teste que compra termina consultando a visão `conferencia`.
+
+1. Só `Estoque.java` escreve na tabela `estoque`, e sempre com um `UPDATE` condicional.
+2. Produtos são percorridos na ordem do id. Sem isso, dois pedidos travam um ao outro.
+3. Toda mudança de estado do pedido exige o estado anterior.
+4. Nenhuma chamada externa acontece com transação aberta. A exceção é o envio da outbox, que só segura as próprias linhas.
+5. Falta de resposta do pagamento nunca é recusa. Reserva vencida só é devolvida depois que o pagamento garante que não vai cobrar.
+6. Nunca se cobra um total que a pessoa não viu.
+
+Mudança que toque uma dessas regras traz o teste que a prova.
+
 ## Regras específicas
 
-- Superfícies críticas deste projeto (ex.: autenticação, dados, pagamentos, infraestrutura): <listar>.
-- Branch e merge: <política de branches, proteção, quem autoriza merge>.
-- Idioma, estilo e convenções: <resumir ou apontar o arquivo de convenções>.
-- Segredos nunca entram no repositório; credenciais ficam fora do Git.
-
-## Arquivos padrão
-
-Inventário de bibliotecas em `docs/lib.md` e comandos de verificação em `docs/verificacao.md`. Nenhum resultado de teste, custo ou economia é presumido por existir documentação.
+- **Superfícies críticas:** `Estoque`, `Pedidos`, `Checkout`, `Caixa`, `Avisos`, `Cobrancas`, `Outbox`, migrações, políticas da AWS e de rede, e CI. Exigem a rodada curta do Neo.
+- **Fronteiras:** catálogo é dono do produto e do preço; pedidos é dono do estoque. Um serviço não lê o esquema do outro. As regras de import RA-001 (catálogo), RA-002 (pedidos) e RA-003 (comum) estão em `docs/arquitetura/restricoes.json`, e `scripts/ci/architecture-review.sh` confere o resto.
+- **Dados pessoais:** o e-mail fica só em `pedido`. Não entra em evento, log nem métrica. O banco guarda só o resumo do cookie da sessão.
+- **Local e público:** diferença de ambiente é escolha de implementação por configuração, em `Montagem.java`. O mesmo `scripts/contrato.py` roda nos dois.
+- **Branch e merge:** PR para `dev`; `main` só recebe versões. Merge, release e deploy dependem de autorização do dono.
+- **Idioma:** pt-BR em código de domínio, documentação e commits.
+- **Segredos** nunca entram no repositório. No cluster local, são sorteados na criação.
