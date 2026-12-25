@@ -20,6 +20,11 @@ import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.comum.Nuvem;
+import porcia.pedidos.frete.actor.CotarFreteActor;
+import porcia.pedidos.frete.dominio.Carga;
+import porcia.pedidos.frete.dominio.Frete;
+import porcia.pedidos.frete.integracao.ITransporte;
+import porcia.pedidos.frete.integracao.TransportePorTabela;
 
 /** Etapa 7: fila de entrada e frete pelo Ariel, os dois ligados. */
 @QuarkusTest
@@ -40,7 +45,7 @@ class ExtensoesTest {
     @Inject
     Fila fila;
     @Inject
-    Fretes fretes;
+    CotarFreteActor fretes;
     @ConfigProperty(name = "porcia.frete.ariel.url")
     String urlDoAriel;
 
@@ -70,7 +75,7 @@ class ExtensoesTest {
     void freteEntraNoTotalEOValorVistoValeMesmoComOArielForaDoAr() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         int antes = Integer.parseInt(ariel("/_cotacoes"));
-        assertEquals(new Frete(1800, 4, "Rota Sul"), fretes.cotar(sessao, "MG", carrinhos.ler(sessao)));
+        assertEquals(new Frete(1800, 4, "Rota Sul"), fretes.executar(sessao, "MG", carrinhos.ler(sessao)));
         ariel("/_estado?fora=true");
         assertEquals("TOTAL_MUDOU", assertThrows(ErroNegocio.class, () -> checkout.comprar(sessao, "chave-1234", para("MG", 2000))).codigo());
         Pedido p = checkout.comprar(sessao, "chave-1234", para("MG", 3800)).pedido();
@@ -82,17 +87,17 @@ class ExtensoesTest {
     @Test
     void mudarCarrinhoOuDestinoPedeOutraCotacao() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
-        assertEquals(1800, fretes.cotar(sessao, "MG", carrinhos.ler(sessao)).centavos());
+        assertEquals(1800, fretes.executar(sessao, "MG", carrinhos.ler(sessao)).centavos());
         carrinhos.gravar(sessao, new ItemCarrinho(Loja.CAFE, 5, Loja.PRECO_CAFE));
-        assertEquals(9900, fretes.cotar(sessao, "MG", carrinhos.ler(sessao)).centavos());
+        assertEquals(9900, fretes.executar(sessao, "MG", carrinhos.ler(sessao)).centavos());
         ariel("/_estado?fora=true");
-        Frete reserva = fretes.cotar(sessao, "SP", carrinhos.ler(sessao));
+        Frete reserva = fretes.executar(sessao, "SP", carrinhos.ler(sessao));
         assertEquals(new Frete(2200 + 250 * 3, 6, "Estimativa da loja"), reserva, "sem o Ariel, vale a tabela da loja");
     }
 
     @Test
     void tabelaDaLojaCobraMaisParaLonge() {
-        Transporte t = new TransportePorTabela();
+        ITransporte t = new TransportePorTabela();
         Carga leve = new Carga(100, 100, 100);
         assertTrue(t.cotar("GO", leve).centavos() < t.cotar("MG", leve).centavos());
         assertTrue(t.cotar("MG", leve).centavos() < t.cotar("AM", leve).centavos());

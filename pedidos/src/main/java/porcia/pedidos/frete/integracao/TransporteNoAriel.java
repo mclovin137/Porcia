@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.frete.integracao;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,9 +14,12 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
+import porcia.pedidos.configuracao.ConfiguracaoDoFrete;
+import porcia.pedidos.frete.dominio.Carga;
+import porcia.pedidos.frete.dominio.Frete;
 
 /** Cota no Ariel com um usuário de cliente. A sessão dele é reaproveitada, e refeita quando vence. */
-class TransporteNoAriel implements Transporte {
+public class TransporteNoAriel implements ITransporte {
 
     private static final String JSON = "application/json";
 
@@ -29,7 +32,7 @@ class TransporteNoAriel implements Transporte {
     private final String senha;
     private final Duration prazo;
 
-    TransporteNoAriel(ConfiguracaoDoFrete c, ObjectMapper json) {
+    public TransporteNoAriel(ConfiguracaoDoFrete c, ObjectMapper json) {
         this.cliente = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).cookieHandler(cookies).connectTimeout(c.ariel().prazo()).build();
         this.json = json;
         this.url = c.ariel().url();

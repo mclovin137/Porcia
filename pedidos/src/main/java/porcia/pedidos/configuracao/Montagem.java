@@ -21,6 +21,9 @@ import porcia.pedidos.aviso.integracao.CorreioSmtp;
 import porcia.pedidos.aviso.integracao.ICorreio;
 import porcia.pedidos.evento.actor.TratarEventoActor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
+import porcia.pedidos.frete.integracao.ITransporte;
+import porcia.pedidos.frete.integracao.TransporteNoAriel;
+import porcia.pedidos.frete.integracao.TransportePorTabela;
 import porcia.pedidos.pagamento.integracao.IPagamento;
 import porcia.pedidos.pagamento.integracao.PagamentoEmbutido;
 import porcia.pedidos.pagamento.integracao.PagamentoHttp;
@@ -99,6 +102,16 @@ class Montagem {
             case "smtp" -> new CorreioSmtp(mailer);
             case "simulado" -> new CorreioSimulado();
             default -> throw new IllegalArgumentException("porcia.avisos.canal desconhecido: " + canal);
+        };
+    }
+
+    @Produces
+    @ApplicationScoped
+    ITransporte transporte(ConfiguracaoDoFrete c, ObjectMapper json) {
+        return switch (c.onde()) {
+            case "desligado", "tabela" -> new TransportePorTabela();
+            case "ariel" -> new TransporteNoAriel(c, json);
+            default -> throw new IllegalArgumentException("porcia.frete.onde desconhecido: " + c.onde());
         };
     }
 }
