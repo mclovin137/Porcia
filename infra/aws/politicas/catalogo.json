@@ -1,0 +1,7 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "FotosDosProdutos", "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject"], "Resource": "arn:aws:s3:::porcia-fotos/produtos/*"},
+    {"Sid": "AvisarMudancaDeProduto", "Effect": "Allow", "Action": ["sqs:GetQueueUrl", "sqs:SendMessage"], "Resource": "arn:aws:sqs:us-east-1:*:porcia-produtos"}
+  ]
+}

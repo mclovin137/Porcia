@@ -1,0 +1,63 @@
+package porcia.catalogo;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.runtime.annotations.RegisterForReflection;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+import java.net.URI;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import porcia.comum.Publicador;
+import porcia.comum.PublicadorSqs;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.sqs.SqsClient;
+
+/** Liga cada interface à implementação escolhida em {@code porcia.fotos.origem} e {@code porcia.eventos.destino}. */
+@RegisterForReflection(targets = {porcia.comum.Evento.class, porcia.comum.eventos.ProdutoAlterado.class, porcia.comum.ErroNegocio.Corpo.class})
+class Aws {
+
+    private static final S3Configuration POR_CAMINHO = S3Configuration.builder().pathStyleAccessEnabled(true).build();
+
+    private final URI endereco;
+    private final Region regiao;
+    private final AwsCredentialsProvider credenciais = DefaultCredentialsProvider.builder().build();
+
+    Aws(@ConfigProperty(name = "porcia.aws.endereco") URI endereco, @ConfigProperty(name = "porcia.aws.regiao") String regiao) {
+        this.endereco = endereco;
+        this.regiao = Region.of(regiao);
+    }
+
+    @Produces
+    @ApplicationScoped
+    Fotos fotos(ConfiguracaoDasFotos c) {
+        return switch (c.origem()) {
+            case "s3" -> new FotosNoS3(
+                    S3Client.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
+                            .serviceConfiguration(POR_CAMINHO).httpClientBuilder(UrlConnectionHttpClient.builder()).build(),
+                    S3Presigner.builder().endpointOverride(c.enderecoPublico()).region(regiao).credentialsProvider(credenciais)
+                            .serviceConfiguration(POR_CAMINHO).build(),
+                    c.balde(), c.validade());
+            case "estaticas" -> new FotosEstaticas(c.prefixoEstatico());
+            default -> throw new IllegalArgumentException("porcia.fotos.origem desconhecida: " + c.origem());
+        };
+    }
+
+    @Produces
+    @ApplicationScoped
+    Publicador publicador(ConfiguracaoDosEventos c, ObjectMapper json) {
+        return switch (c.destino()) {
+            case "sqs" -> {
+                SqsClient sqs = SqsClient.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
+                        .httpClientBuilder(UrlConnectionHttpClient.builder()).build();
+                yield new PublicadorSqs(sqs, json, c.fila());
+            }
+            case "http" -> new PublicadorHttp(c.url().orElseThrow(), c.token().orElseThrow(), json);
+            default -> throw new IllegalArgumentException("porcia.eventos.destino desconhecido: " + c.destino());
+        };
+    }
+}
