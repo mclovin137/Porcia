@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import porcia.comum.Banco;
 import porcia.pedidos.produto.dominio.ProdutoCopia;
 
-/** Pedidos nunca consulta o catálogo: se ele cair, a venda continua com esta cópia. */
+/** PedidoDAO nunca consulta o catálogo: se ele cair, a venda continua com esta cópia. */
 @ApplicationScoped
 public class ProdutoCopiaDAO {
 

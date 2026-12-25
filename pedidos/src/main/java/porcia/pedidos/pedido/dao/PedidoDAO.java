@@ -1,4 +1,4 @@
-package porcia.pedidos;
+package porcia.pedidos.pedido.dao;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.sql.ResultSet;
@@ -9,24 +9,22 @@ import java.util.Optional;
 import java.util.UUID;
 import porcia.comum.Banco;
 import porcia.pagamento.cobranca.dominio.Cenario;
+import porcia.pedidos.pedido.dominio.DadosDaCompra;
+import porcia.pedidos.pedido.dominio.EstadoDoPedido;
+import porcia.pedidos.pedido.dominio.NovoPedido;
+import porcia.pedidos.pedido.dominio.Pedido;
+import porcia.pedidos.pedido.dominio.PedidoEmAberto;
+import porcia.pedidos.pedido.dominio.PedidoGravado;
 
 @ApplicationScoped
-public class Pedidos {
+public class PedidoDAO {
 
     private static final String COLUNAS = "select id, estado, total_centavos, validade, criado_em, resumo, frete_centavos, "
             + "(select enviado_em from aviso where pedido_id = pedido.id) from pedido ";
 
-    /** Um pedido já gravado e o resumo do que foi pedido com aquela chave. */
-    public record Gravado(Pedido pedido, String resumo) {
-    }
-
-    /** O que é preciso para cobrar. */
-    public record EmAberto(UUID id, long totalCentavos, Cenario cenario, boolean vencido) {
-    }
-
     private final Banco banco;
 
-    Pedidos(Banco banco) {
+    PedidoDAO(Banco banco) {
         this.banco = banco;
     }
 
@@ -34,12 +32,13 @@ public class Pedidos {
      * Falso se a chave já tem pedido. Quando duas chamadas chegam juntas, a segunda espera aqui a primeira terminar: se ela gravou, devolve falso; se
      * desistiu (esgotado), a segunda segue.
      */
-    public boolean criar(UUID id, String sessao, String chave, String resumo, Compra compra, long frete, long total, OffsetDateTime validade) {
+    public boolean criar(NovoPedido n) {
+        DadosDaCompra compra = n.compra();
         return banco.executar("""
                 insert into pedido (id, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
                 values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
-                on conflict on constraint pedido_unico_por_chave do nothing""", id, sessao, chave, resumo, compra.email(),
-                compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), frete, total, validade) == 1;
+                on conflict on constraint pedido_unico_por_chave do nothing""", n.id(), n.sessao(), n.chave(), n.resumo(), compra.email(),
+                compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), n.freteCentavos(), n.totalCentavos(), n.validade()) == 1;
     }
 
     public void incluir(UUID pedido, Pedido.Item item) {
@@ -48,47 +47,48 @@ public class Pedidos {
     }
 
     /** Só muda se o estado ainda for um dos esperados. Entre uma confirmação e uma expiração simultâneas, uma das duas recebe falso. */
-    boolean mudar(UUID id, Estado para, Estado... de) {
+    public boolean mudar(UUID id, EstadoDoPedido para, EstadoDoPedido... de) {
         String esperados = String.join(",", List.of(de).stream().map(Enum::name).toList());
         return banco.executar("update pedido set estado = ?, alterado_em = now() where id = ? and estado = any (string_to_array(?, ','))",
                 para.name(), id, esperados) == 1;
     }
 
-    void analisar(UUID id) {
+    public void analisar(UUID id) {
         banco.executar("update pedido set estado = 'EM_ANALISE', alterado_em = now(), proxima_consulta = now() + interval '5 seconds' "
                 + "where id = ? and estado = 'RESERVADO'", id);
     }
 
     /** Reserva o lote por 30 segundos para quem chamou. Outra réplica pula as mesmas linhas; se esta cair, a consulta seguinte as encontra de novo. */
-    List<EmAberto> assumirEmAberto(int limite) {
+    public List<PedidoEmAberto> assumirEmAberto(int limite) {
         return banco.listar("""
                 update pedido set proxima_consulta = now() + interval '30 seconds'
                  where id in (select id from pedido where estado in ('RESERVADO', 'EM_ANALISE') and proxima_consulta <= now()
                                order by proxima_consulta limit ? for update skip locked)
                 returning id, total_centavos, cenario, validade <= now()""",
-                r -> new EmAberto(r.getObject(1, UUID.class), r.getLong(2), r.getString(3) == null ? null : Cenario.valueOf(r.getString(3)),
+                r -> new PedidoEmAberto(r.getObject(1, UUID.class), r.getLong(2), r.getString(3) == null ? null : Cenario.valueOf(r.getString(3)),
                         r.getBoolean(4)), limite);
     }
 
-    public Optional<Gravado> porChave(String sessao, String chave) {
+    public Optional<PedidoGravado> buscarPorChave(String sessao, String chave) {
         return banco.buscar(COLUNAS + "where sessao = ? and chave = ?", this::ler, sessao, chave).map(this::comItens);
     }
 
     /** Pedido de outra sessão é tratado como inexistente. */
-    public Optional<Pedido> daSessao(UUID id, String sessao) {
-        return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(Gravado::pedido);
+    public Optional<Pedido> buscarDaSessao(UUID id, String sessao) {
+        return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(PedidoGravado::pedido);
     }
 
-    private Gravado ler(ResultSet r) throws SQLException {
-        return new Gravado(new Pedido(r.getObject(1, UUID.class), Estado.valueOf(r.getString(2)), List.of(), r.getLong(7), r.getLong(3),
+    private PedidoGravado ler(ResultSet r) throws SQLException {
+        return new PedidoGravado(new Pedido(r.getObject(1, UUID.class), EstadoDoPedido.valueOf(r.getString(2)), List.of(), r.getLong(7), r.getLong(3),
                 r.getObject(4, OffsetDateTime.class).toInstant(), r.getObject(5, OffsetDateTime.class).toInstant(),
                 r.getObject(8) == null ? null : r.getObject(8, OffsetDateTime.class).toInstant()), r.getString(6));
     }
 
-    private Gravado comItens(Gravado g) {
+    private PedidoGravado comItens(PedidoGravado g) {
         Pedido p = g.pedido();
         List<Pedido.Item> itens = banco.listar("select produto_id, nome, quantidade, preco_centavos from pedido_item where pedido_id = ? order by produto_id",
                 r -> new Pedido.Item(r.getLong(1), r.getString(2), r.getInt(3), r.getInt(4)), p.id());
-        return new Gravado(new Pedido(p.id(), p.estado(), itens, p.freteCentavos(), p.totalCentavos(), p.validade(), p.criadoEm(), p.avisadoEm()), g.resumo());
+        return new PedidoGravado(new Pedido(p.id(), p.estado(), itens, p.freteCentavos(), p.totalCentavos(), p.validade(), p.criadoEm(),
+                p.avisadoEm()), g.resumo());
     }
 }

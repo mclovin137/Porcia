@@ -8,6 +8,9 @@ import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.estoque.dao.EstoqueDAO;
 import porcia.pedidos.estoque.dominio.ConferenciaDoEstoque;
+import porcia.pedidos.pedido.builder.PedidoBuilder;
+import porcia.pedidos.pedido.dominio.DadosDaCompra;
+import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** Prepara produto, estoque e carrinho sem passar pela rede. */
@@ -41,8 +44,12 @@ final class Loja {
         return sessao;
     }
 
-    static Compra compra(long total) {
-        return new Compra("ana@exemplo.test", total, null, null);
+    static CompraDTO compra(long total) {
+        return new CompraDTO("ana@exemplo.test", total, null, null);
+    }
+
+    static DadosDaCompra dados(CompraDTO compra) {
+        return new PedidoBuilder().dados(compra, true);
     }
 
     static void conferir(EstoqueDAO estoque) {

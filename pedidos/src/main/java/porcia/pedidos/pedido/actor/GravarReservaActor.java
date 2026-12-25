@@ -1,0 +1,42 @@
+package porcia.pedidos.pedido.actor;
+
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.util.Map;
+import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
+import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dominio.NovoPedido;
+import porcia.pedidos.pedido.dominio.Pedido;
+
+/** Pedido, itens e baixa do estoque numa transação só: se um produto esgotou, nada fica reservado. */
+@ApplicationScoped
+public class GravarReservaActor {
+
+    private final PedidoDAO pedidos;
+    private final EstoqueDAO estoque;
+
+    GravarReservaActor(PedidoDAO pedidos, EstoqueDAO estoque) {
+        this.pedidos = pedidos;
+        this.estoque = estoque;
+    }
+
+    /** Falso se outra chamada com a mesma chave gravou antes. */
+    public boolean executar(NovoPedido novo) {
+        return QuarkusTransaction.requiringNew().call(() -> gravar(novo));
+    }
+
+    private boolean gravar(NovoPedido novo) {
+        if (!pedidos.criar(novo)) {
+            return false;
+        }
+        for (Pedido.Item item : novo.itens()) {
+            if (!estoque.reservar(item.produtoId(), item.quantidade())) {
+                throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "ESGOTADO", item.nome() + " esgotou", Map.of("produtoId", item.produtoId()));
+            }
+            pedidos.incluir(novo.id(), item);
+        }
+        return true;
+    }
+}
