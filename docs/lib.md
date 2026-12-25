@@ -1,22 +1,37 @@
-# Bibliotecas e ferramentas do projeto <nome>
+# Bibliotecas e ferramentas da Pórcia
 
-Inventário conferido nos manifests/lockfiles. Manifest e lockfile são a fonte de versão; este arquivo explica o que cada dependência faz e é atualizado na mesma alteração que muda esses arquivos. Não listar pacote planejado como usado nem copiar a transitividade inteira.
+Manifest e Dockerfile são a fonte de versão.
 
 ## Runtime
 
-| Componente | Versão/fonte | Finalidade | Estado |
-| --- | --- | --- | --- |
-| `<biblioteca>` | `<versão>` em `<manifest>` | <para que serve> | Em uso |
+| Componente | Versão/fonte | Finalidade |
+|---|---|---|
+| Quarkus | 3.40.2 LTS, `pom.xml` | REST, banco, agendamento, cache, saúde e métricas |
+| AWS SDK 2 | pela plataforma do Quarkus | S3, SQS e DynamoDB. Clientes montados em `Montagem.java`, sem a configuração da extensão |
+| SmallRye Fault Tolerance | pela plataforma | Prazo, nova tentativa e disjuntor do pagamento |
+| Flyway, PostgreSQL JDBC | pela plataforma | Migrações e SQL direto, sem ORM |
+| Imagens base | `infra/imagens/*.Dockerfile` | Temurin 21, Quarkus micro e nginx sem root |
 
-## Ferramentas de desenvolvimento e CI
+A página e o Worker não têm dependência: JavaScript puro e o padrão visual do Puck em `design/`.
 
-| Ferramenta | Versão/fonte | Finalidade | Estado |
-| --- | --- | --- | --- |
-| `<ferramenta>` | `<versão ou arquivo de workflow>` | <para que serve> | Em uso |
-| `lizard` (+ `pathspec`, `pygments`) | `1.26.1` por hash em `scripts/ci/requisitos-metricas.txt` | Complexidade e duplicação no passo informativo de métricas do `ci.yml` | Em uso só na CI completa; renovação pelo Dependabot (`pip`, `/scripts/ci`) |
+## Ambiente local
 
-## Referências
+| Ferramenta | Versão/fonte | Finalidade |
+|---|---|---|
+| k3s por k3d | `infra/k3d/cluster.yaml` | Kubernetes |
+| Floci | 2.7.0-compat, por digest em `infra/helm/apoio/values.yaml` | Emulador da AWS, com assinatura e políticas conferidas |
+| PostgreSQL 16, Mailpit | `infra/helm/apoio/values.yaml` | Banco e caixa de e-mail de teste |
+| Prometheus, Grafana | `infra/helm/painel/values.yaml` | Painel da Black Friday |
+| Argo CD 3.2.1, Argo Rollouts 1.8.3 | `scripts/porcia` | GitOps e publicação gradual |
+| k6 1.4.0 | `.github/workflows/kubernetes.yml` | Carga |
 
-Skills e playbooks mantêm proveniência e licença em seus arquivos. Referência não é dependência de runtime.
+## Desenvolvimento e CI
 
-Se o projeto usar só a biblioteca padrão da linguagem, registrar esse fato aqui em vez de deixar a tabela vazia.
+| Ferramenta | Versão/fonte | Finalidade |
+|---|---|---|
+| JUnit, REST Assured, Testcontainers | pela plataforma | Testes com PostgreSQL e Floci de verdade |
+| JaCoCo | 0.8.14, `pom.xml` | Cobertura mínima de 70% das linhas por serviço |
+| Checkstyle | 3.6.0, `scripts/ci/code-review.sh` | Estilo e complexidade |
+| OWASP Dependency-Check | 12.1.0, `scripts/ci/security-review.sh` | Vulnerabilidades, com `NVD_API_KEY` |
+| Gitleaks | 8.30.1, workflows | Segredos |
+| `lizard` | por hash em `scripts/ci/requisitos-metricas.txt` | Métricas informativas |
