@@ -17,6 +17,8 @@ import java.util.stream.Stream;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.pedidos.frete.service.FreteService;
+import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
+import porcia.pedidos.produto.dominio.ProdutoCopia;
 import porcia.pedidos.sessao.rest.ComSessao;
 import porcia.pedidos.sessao.rest.Sessao;
 
@@ -39,10 +41,10 @@ class CarrinhoApi {
 
     private final Sessao sessao;
     private final Carrinhos carrinhos;
-    private final CopiaDoCatalogo catalogo;
+    private final ProdutoCopiaDAO catalogo;
     private final FreteService frete;
 
-    CarrinhoApi(Sessao sessao, Carrinhos carrinhos, CopiaDoCatalogo catalogo, FreteService frete) {
+    CarrinhoApi(Sessao sessao, Carrinhos carrinhos, ProdutoCopiaDAO catalogo, FreteService frete) {
         this.sessao = sessao;
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
@@ -55,7 +57,7 @@ class CarrinhoApi {
     }
 
     private Carrinho mostrar(List<ItemCarrinho> itens) {
-        Map<Long, ProdutoCopia> produtos = catalogo.produtos(itens.stream().map(ItemCarrinho::produtoId).toList());
+        Map<Long, ProdutoCopia> produtos = catalogo.buscar(itens.stream().map(ItemCarrinho::produtoId).toList());
         List<Linha> linhas = new ArrayList<>();
         long total = 0;
         for (ItemCarrinho item : itens) {
@@ -73,7 +75,7 @@ class CarrinhoApi {
     @PUT
     @Path("/itens/{produto}")
     public Carrinho definir(@PathParam("produto") long produto, @Valid @NotNull Quantidade q) {
-        ProdutoCopia p = catalogo.produtos(List.of(produto)).get(produto);
+        ProdutoCopia p = catalogo.buscar(List.of(produto)).get(produto);
         if (p == null || !p.ativo()) {
             throw ErroNegocio.naoEncontrado("Produto");
         }

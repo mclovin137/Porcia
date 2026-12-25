@@ -23,6 +23,8 @@ import porcia.comum.Nuvem;
 import porcia.comum.evento.dto.Evento;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.comum.evento.integracao.PublicadorSqs;
+import porcia.pedidos.produto.actor.AtualizarCopiaActor;
+import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
 import porcia.pedidos.sessao.rest.PortaDaSessao;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -34,16 +36,18 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 class CarrinhoApiTest {
 
     @Inject
-    CopiaDoCatalogo catalogo;
+    AtualizarCopiaActor catalogo;
+    @Inject
+    ProdutoCopiaDAO copia;
     @Inject
     ObjectMapper json;
 
     @BeforeEach
     void produtos() {
         long versao = System.nanoTime();
-        catalogo.aplicar(new ProdutoAlterado(1, versao, "Café", 2000, 500, 700, true));
-        catalogo.aplicar(new ProdutoAlterado(2, versao, "Mel", 3500, 500, 700, true));
-        catalogo.aplicar(new ProdutoAlterado(3, versao, "Fora de linha", 100, 1, 1, false));
+        catalogo.executar(new ProdutoAlterado(1, versao, "Café", 2000, 500, 700, true));
+        catalogo.executar(new ProdutoAlterado(2, versao, "Mel", 3500, 500, 700, true));
+        catalogo.executar(new ProdutoAlterado(3, versao, "Fora de linha", 100, 1, 1, false));
     }
 
     static String novaSessao() {
@@ -85,16 +89,16 @@ class CarrinhoApiTest {
     void avisaQueOPrecoMudou() {
         String s = novaSessao();
         com(s).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/1").then().body("itens[0].precoAnterior", nullValue());
-        catalogo.aplicar(new ProdutoAlterado(1, System.nanoTime(), "Café", 1500, 500, 700, true));
+        catalogo.executar(new ProdutoAlterado(1, System.nanoTime(), "Café", 1500, 500, 700, true));
         com(s).get("/api/carrinho").then().body("itens[0].precoCentavos", equalTo(1500)).body("itens[0].precoAnterior", equalTo(2000))
                 .body("totalCentavos", equalTo(1500));
     }
 
     @Test
     void eventoAtrasadoNaoVoltaOPreco() {
-        catalogo.aplicar(new ProdutoAlterado(50, 5, "Chá", 900, 1, 1, true));
-        catalogo.aplicar(new ProdutoAlterado(50, 4, "Chá", 100, 1, 1, true));
-        assertEquals(900, catalogo.produtos(List.of(50L)).get(50L).precoCentavos());
+        catalogo.executar(new ProdutoAlterado(50, 5, "Chá", 900, 1, 1, true));
+        catalogo.executar(new ProdutoAlterado(50, 4, "Chá", 100, 1, 1, true));
+        assertEquals(900, copia.buscar(List.of(50L)).get(50L).precoCentavos());
     }
 
     @Test
@@ -105,10 +109,10 @@ class CarrinhoApiTest {
         String corpo = json.writeValueAsString(new ProdutoAlterado(60, 1, "Sal", 300, 1000, 900, true));
         new PublicadorSqs(sqs, json, "porcia-produtos").publicar(List.of(new Evento(UUID.randomUUID(), "ProdutoAlterado", corpo)));
         long limite = System.nanoTime() + 15_000_000_000L;
-        while (catalogo.produtos(List.of(60L)).isEmpty() && System.nanoTime() < limite) {
+        while (copia.buscar(List.of(60L)).isEmpty() && System.nanoTime() < limite) {
             Thread.sleep(100);
         }
-        assertTrue(catalogo.produtos(List.of(60L)).containsKey(60L), "o evento deveria ter chegado");
+        assertTrue(copia.buscar(List.of(60L)).containsKey(60L), "o evento deveria ter chegado");
     }
 
     @Test
@@ -120,6 +124,6 @@ class CarrinhoApiTest {
                 .statusCode(401);
         given().header("Authorization", "Bearer token-de-teste-dos-eventos").contentType("application/json").body(corpo).post("/interno/eventos").then()
                 .statusCode(204);
-        assertTrue(catalogo.produtos(List.of(70L)).containsKey(70L));
+        assertTrue(copia.buscar(List.of(70L)).containsKey(70L));
     }
 }

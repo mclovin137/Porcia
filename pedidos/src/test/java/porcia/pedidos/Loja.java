@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import porcia.comum.Banco;
 import porcia.comum.evento.dto.ProdutoAlterado;
+import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** Prepara produto, estoque e carrinho sem passar pela rede. */
 final class Loja {
@@ -16,15 +17,15 @@ final class Loja {
     private Loja() {
     }
 
-    static void abrir(Banco banco, CopiaDoCatalogo catalogo, Estoque estoque, int cafe, int mel) {
+    static void abrir(Banco banco, AtualizarCopiaActor catalogo, Estoque estoque, int cafe, int mel) {
         banco.executar("delete from aviso");
         banco.executar("delete from outbox");
         banco.executar("delete from cobranca");
         banco.executar("delete from pedido_item");
         banco.executar("delete from pedido");
         banco.executar("delete from estoque");
-        catalogo.aplicar(new ProdutoAlterado(CAFE, System.nanoTime(), "Café", PRECO_CAFE, 500, 700, true));
-        catalogo.aplicar(new ProdutoAlterado(MEL, System.nanoTime(), "Mel", PRECO_MEL, 500, 700, true));
+        catalogo.executar(new ProdutoAlterado(CAFE, System.nanoTime(), "Café", PRECO_CAFE, 500, 700, true));
+        catalogo.executar(new ProdutoAlterado(MEL, System.nanoTime(), "Mel", PRECO_MEL, 500, 700, true));
         estoque.definirInicial(CAFE, cafe);
         estoque.definirInicial(MEL, mel);
     }

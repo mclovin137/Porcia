@@ -30,6 +30,7 @@ import porcia.comum.Nuvem;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
+import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 import porcia.pedidos.sessao.rest.PortaDaSessao;
 import porcia.pedidos.sessao.rest.Sessao;
 
@@ -42,7 +43,7 @@ class CheckoutTest {
     @Inject
     Banco banco;
     @Inject
-    CopiaDoCatalogo catalogo;
+    AtualizarCopiaActor catalogo;
     @Inject
     Estoque estoque;
     @Inject
@@ -157,7 +158,7 @@ class CheckoutTest {
     @Test
     void naoCobraPrecoQueAPessoaNaoViu() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
-        catalogo.aplicar(new ProdutoAlterado(Loja.CAFE, System.nanoTime(), "Café", 9900, 500, 700, true));
+        catalogo.executar(new ProdutoAlterado(Loja.CAFE, System.nanoTime(), "Café", 9900, 500, 700, true));
         ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(sessao, CHAVE, Loja.compra(Loja.PRECO_CAFE)));
         assertEquals("TOTAL_MUDOU", e.codigo());
         assertEquals(9900L, e.detalhe().get("totalCentavos"));
@@ -167,7 +168,7 @@ class CheckoutTest {
     @Test
     void produtoForaDeLinhaNaoEhVendido() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
-        catalogo.aplicar(new ProdutoAlterado(Loja.CAFE, System.nanoTime(), "Café", Loja.PRECO_CAFE, 500, 700, false));
+        catalogo.executar(new ProdutoAlterado(Loja.CAFE, System.nanoTime(), "Café", Loja.PRECO_CAFE, 500, 700, false));
         assertEquals("FORA_DE_LINHA", assertThrows(ErroNegocio.class, () -> comprar.executar(sessao, CHAVE, Loja.compra(Loja.PRECO_CAFE))).codigo());
     }
 

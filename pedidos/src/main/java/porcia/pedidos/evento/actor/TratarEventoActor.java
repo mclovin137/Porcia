@@ -6,26 +6,26 @@ import jakarta.enterprise.context.ApplicationScoped;
 import porcia.comum.evento.dto.Evento;
 import porcia.comum.evento.dto.PedidoConfirmado;
 import porcia.comum.evento.dto.ProdutoAlterado;
-import porcia.pedidos.CopiaDoCatalogo;
 import porcia.pedidos.aviso.actor.AvisarConfirmacaoActor;
+import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 
 /** O que fazer com cada evento, venha ele da fila, de uma chamada HTTP ou da própria outbox. Tratar duas vezes tem o efeito de uma. */
 @ApplicationScoped
 public class TratarEventoActor {
 
     private final ObjectMapper json;
-    private final CopiaDoCatalogo catalogo;
+    private final AtualizarCopiaActor atualizarCopia;
     private final AvisarConfirmacaoActor avisar;
 
-    TratarEventoActor(ObjectMapper json, CopiaDoCatalogo catalogo, AvisarConfirmacaoActor avisar) {
+    TratarEventoActor(ObjectMapper json, AtualizarCopiaActor atualizarCopia, AvisarConfirmacaoActor avisar) {
         this.json = json;
-        this.catalogo = catalogo;
+        this.atualizarCopia = atualizarCopia;
         this.avisar = avisar;
     }
 
     public void executar(Evento e) {
         switch (e.tipo()) {
-            case "ProdutoAlterado" -> catalogo.aplicar(ler(e, ProdutoAlterado.class));
+            case "ProdutoAlterado" -> atualizarCopia.executar(ler(e, ProdutoAlterado.class));
             case "PedidoConfirmado" -> avisar.executar(ler(e, PedidoConfirmado.class).pedidoId());
             default -> throw new IllegalArgumentException("evento desconhecido: " + e.tipo());
         }

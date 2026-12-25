@@ -19,14 +19,14 @@ import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.pedidos.Carrinhos;
 import porcia.pedidos.Compra;
-import porcia.pedidos.CopiaDoCatalogo;
 import porcia.pedidos.Estoque;
 import porcia.pedidos.ItemCarrinho;
 import porcia.pedidos.Pedido;
 import porcia.pedidos.Pedidos;
-import porcia.pedidos.ProdutoCopia;
 import porcia.pedidos.fila.actor.ExigirVezActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
+import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
+import porcia.pedidos.produto.dominio.ProdutoCopia;
 
 /** Transforma o carrinho em pedido, uma vez por chave de idempotência. Aqui o estoque é reservado e nada é cobrado. */
 @ApplicationScoped
@@ -37,14 +37,14 @@ public class ReservarPedidoActor {
     }
 
     private final Carrinhos carrinhos;
-    private final CopiaDoCatalogo catalogo;
+    private final ProdutoCopiaDAO catalogo;
     private final Estoque estoque;
     private final Pedidos pedidos;
     private final ExigirVezActor exigirVez;
     private final CotarFreteActor cotarFrete;
     private final Duration validade;
 
-    ReservarPedidoActor(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, ExigirVezActor exigirVez,
+    ReservarPedidoActor(Carrinhos carrinhos, ProdutoCopiaDAO catalogo, Estoque estoque, Pedidos pedidos, ExigirVezActor exigirVez,
                         CotarFreteActor cotarFrete, @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
@@ -104,7 +104,7 @@ public class ReservarPedidoActor {
     }
 
     private List<Pedido.Item> comPrecoAtual(List<ItemCarrinho> carrinho) {
-        Map<Long, ProdutoCopia> produtos = catalogo.produtos(carrinho.stream().map(ItemCarrinho::produtoId).toList());
+        Map<Long, ProdutoCopia> produtos = catalogo.buscar(carrinho.stream().map(ItemCarrinho::produtoId).toList());
         List<Pedido.Item> itens = new ArrayList<>();
         for (ItemCarrinho i : carrinho) {
             ProdutoCopia p = produtos.get(i.produtoId());
