@@ -94,8 +94,8 @@ class CheckoutTest {
         }
         assertEquals(50, criados);
         assertEquals(450, esgotados, "toda recusa é um 'esgotado', nunca um erro 500");
-        assertEquals(new Estoque.Conferencia(Loja.CAFE, 50, 0, 50, 0, 50, 0, true), estoque.conferir().get(0));
-        assertEquals(new Estoque.Conferencia(Loja.MEL, 50, 0, 50, 0, 50, 0, true), estoque.conferir().get(1));
+        assertEquals(new Estoque.Conferencia(Loja.CAFE, 50, 0, 0, 50, 0, 50, true), estoque.conferir().get(0));
+        assertEquals(new Estoque.Conferencia(Loja.MEL, 50, 0, 0, 50, 0, 50, true), estoque.conferir().get(1));
         assertEquals(0, banco.buscar("select deadlocks from pg_stat_database where datname = current_database()", r -> r.getInt(1)).orElseThrow());
     }
 
@@ -111,7 +111,7 @@ class CheckoutTest {
         }
         assertEquals(1, ids.size());
         assertEquals(1, novos);
-        assertEquals(2, estoque.conferir().get(0).reservado());
+        assertEquals(2, estoque.conferir().get(0).vendido());
         assertTrue(carrinhos.ler(sessao).isEmpty());
     }
 
@@ -119,7 +119,7 @@ class CheckoutTest {
     void mesmaChaveComOutroConteudoEhRecusada() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         checkout.comprar(sessao, CHAVE, Loja.compra(Loja.PRECO_CAFE));
-        ErroNegocio e = assertThrows(ErroNegocio.class, () -> checkout.comprar(sessao, CHAVE, new Compra("outra@exemplo.test", Loja.PRECO_CAFE)));
+        ErroNegocio e = assertThrows(ErroNegocio.class, () -> checkout.comprar(sessao, CHAVE, new Compra("outra@exemplo.test", Loja.PRECO_CAFE, null)));
         assertEquals("CHAVE_REUTILIZADA", e.codigo());
     }
 
@@ -169,7 +169,7 @@ class CheckoutTest {
     @Test
     void mudancasDeEstadoSimultaneasValemUmaVez() throws Exception {
         for (int i = 0; i < 30; i++) {
-            UUID id = checkout.comprar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), CHAVE, Loja.compra(Loja.PRECO_CAFE)).pedido().id();
+            UUID id = checkout.reservar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), CHAVE, Loja.compra(Loja.PRECO_CAFE)).pedido().id();
             AtomicInteger valeram = new AtomicInteger();
             juntos(2, n -> () -> pedidos.mudar(id, n == 0 ? Estado.CONFIRMADO : Estado.EXPIRADO, Estado.RESERVADO) && valeram.incrementAndGet() > 0);
             assertEquals(1, valeram.get());
@@ -184,7 +184,7 @@ class CheckoutTest {
 
     @Test
     void estoqueSoDiminuiAteOQueJaSaiu() {
-        checkout.comprar(Loja.sessaoCom(carrinhos, Loja.CAFE, 5, Loja.PRECO_CAFE), CHAVE, Loja.compra(10_000));
+        checkout.reservar(Loja.sessaoCom(carrinhos, Loja.CAFE, 5, Loja.PRECO_CAFE), CHAVE, Loja.compra(10_000));
         assertEquals(new Estoque.Linha(Loja.CAFE, 5, 0, 5, 0), estoque.definirInicial(Loja.CAFE, 5));
         assertEquals("ESTOQUE_JA_SAIU", assertThrows(ErroNegocio.class, () -> estoque.definirInicial(Loja.CAFE, 4)).codigo());
     }

@@ -18,7 +18,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import porcia.comum.ErroNegocio;
 
-/** Transforma o carrinho em pedido com estoque reservado, uma vez por chave de idempotência. */
+/** Transforma o carrinho em pedido, uma vez por chave de idempotência: primeiro reserva o estoque, depois cobra. */
 @ApplicationScoped
 class Checkout {
 
@@ -32,18 +32,30 @@ class Checkout {
     private final CopiaDoCatalogo catalogo;
     private final Estoque estoque;
     private final Pedidos pedidos;
+    private final Caixa caixa;
     private final Duration validade;
 
-    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos,
+    Checkout(Carrinhos carrinhos, CopiaDoCatalogo catalogo, Estoque estoque, Pedidos pedidos, Caixa caixa,
              @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
         this.estoque = estoque;
         this.pedidos = pedidos;
+        this.caixa = caixa;
         this.validade = validade;
     }
 
     Resultado comprar(String sessao, String chave, Compra compra) {
+        Resultado r = reservar(sessao, chave, compra);
+        if (!r.novo()) {
+            return r;
+        }
+        esvaziar(sessao, r.pedido().itens());
+        caixa.cobrar(new Pedidos.EmAberto(r.pedido().id(), r.pedido().totalCentavos(), compra.cenario(), false));
+        return new Resultado(pedidos.daSessao(r.pedido().id(), sessao).orElseThrow(), true);
+    }
+
+    Resultado reservar(String sessao, String chave, Compra compra) {
         String resumo = resumir(compra);
         Optional<Resultado> repetido = repetido(sessao, chave, resumo);
         if (repetido.isPresent()) {
@@ -60,9 +72,6 @@ class Checkout {
         UUID id = UUID.randomUUID();
         boolean criado = QuarkusTransaction.requiringNew().call(() -> reservar(id, sessao, chave, resumo, compra, itens));
         Pedido pedido = pedidos.porChave(sessao, chave).map(g -> conferirResumo(g, resumo)).orElseThrow();
-        if (criado) {
-            esvaziar(sessao, itens);
-        }
         return new Resultado(pedido, criado);
     }
 
@@ -79,7 +88,7 @@ class Checkout {
 
     /** Os itens vêm na ordem do id do produto, e é essa ordem que impede dois pedidos de travarem um ao outro. */
     private boolean reservar(UUID id, String sessao, String chave, String resumo, Compra compra, List<Pedido.Item> itens) {
-        if (!pedidos.criar(id, sessao, chave, resumo, compra.email(), total(itens), OffsetDateTime.now().plus(validade))) {
+        if (!pedidos.criar(id, sessao, chave, resumo, compra, total(itens), OffsetDateTime.now().plus(validade))) {
             return false;
         }
         for (Pedido.Item item : itens) {
@@ -128,7 +137,7 @@ class Checkout {
 
     private static String resumir(Compra c) {
         try {
-            byte[] conteudo = (c.email() + "\n" + c.totalCentavos()).getBytes(StandardCharsets.UTF_8);
+            byte[] conteudo = (c.email() + "\n" + c.totalCentavos() + "\n" + c.cenario()).getBytes(StandardCharsets.UTF_8);
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(conteudo));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

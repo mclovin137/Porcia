@@ -19,7 +19,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 
 /** Liga cada interface à implementação escolhida em {@code porcia.fotos.origem} e {@code porcia.eventos.destino}. */
 @RegisterForReflection(targets = {porcia.comum.Evento.class, porcia.comum.eventos.ProdutoAlterado.class, porcia.comum.ErroNegocio.Corpo.class})
-class Aws {
+class Montagem {
 
     private static final S3Configuration POR_CAMINHO = S3Configuration.builder().pathStyleAccessEnabled(true).build();
 
@@ -27,7 +27,7 @@ class Aws {
     private final Region regiao;
     private final AwsCredentialsProvider credenciais = DefaultCredentialsProvider.builder().build();
 
-    Aws(@ConfigProperty(name = "porcia.aws.endereco") URI endereco, @ConfigProperty(name = "porcia.aws.regiao") String regiao) {
+    Montagem(@ConfigProperty(name = "porcia.aws.endereco") URI endereco, @ConfigProperty(name = "porcia.aws.regiao") String regiao) {
         this.endereco = endereco;
         this.regiao = Region.of(regiao);
     }
