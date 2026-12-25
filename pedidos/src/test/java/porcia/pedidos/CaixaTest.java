@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.ResourceArg;
@@ -21,10 +22,13 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
+import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import porcia.comum.Banco;
@@ -77,7 +81,7 @@ class CaixaTest {
     }
 
     private static Compra compra(Cenario cenario) {
-        return new Compra("ana@exemplo.test", Loja.PRECO_CAFE, cenario);
+        return new Compra("ana@exemplo.test", Loja.PRECO_CAFE, cenario, null);
     }
 
     /** Pedido reservado por um processo que caiu antes de cobrar. */
@@ -210,7 +214,8 @@ class CaixaTest {
         chegarAHora(false);
         int total = 0;
         try (var linhas = Executors.newFixedThreadPool(4)) {
-            for (var f : linhas.invokeAll(List.<java.util.concurrent.Callable<Integer>>of(caixa::conciliar, caixa::conciliar, caixa::conciliar, caixa::conciliar))) {
+            List<Callable<Integer>> replicas = Collections.nCopies(4, caixa::conciliar);
+            for (var f : linhas.invokeAll(replicas)) {
                 total += f.get();
             }
         }
@@ -224,7 +229,8 @@ class CaixaTest {
     @Test
     void pagamentoForaDoArNaoSoltaOEstoque() {
         Pagamento quebrado = new PagamentoHttp(URI.create("http://localhost:1"), json);
-        Caixa outra = new Caixa(pedidos, estoque, outbox, new Cobrador(new Tentativa(quebrado)), quebrado, new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        Caixa outra = new Caixa(pedidos, estoque, outbox, new Cobrador(new Tentativa(quebrado)), quebrado,
+                new SimpleMeterRegistry());
         UUID id = reservado(null);
         chegarAHora(true);
         assertDoesNotThrow(outra::conciliar);
@@ -263,7 +269,7 @@ class CaixaTest {
     void medidasMostramOQueEstaParado() {
         reservado(null);
         medidas.medir();
-        given().baseUri("http://localhost:" + org.eclipse.microprofile.config.ConfigProvider.getConfig().getValue("quarkus.management.test-port", Integer.class))
+        given().baseUri("http://localhost:" + ConfigProvider.getConfig().getValue("quarkus.management.test-port", Integer.class))
                 .get("/q/metrics").then().statusCode(200).body(org.hamcrest.Matchers.containsString("porcia_pedidos_em_aberto 1.0"));
     }
 }

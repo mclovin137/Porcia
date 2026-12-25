@@ -10,8 +10,10 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import porcia.comum.ErroNegocio;
 
 @Path("/api/carrinho")
@@ -27,22 +29,28 @@ class CarrinhoApi {
     record Linha(long produtoId, String nome, int quantidade, int precoCentavos, Integer precoAnterior, boolean aVenda) {
     }
 
-    record Carrinho(List<Linha> itens, long totalCentavos) {
+    /** {@code totalCentavos} é sem frete. */
+    record Carrinho(List<Linha> itens, long totalCentavos, boolean pedeFrete) {
     }
 
     private final Sessao sessao;
     private final Carrinhos carrinhos;
     private final CopiaDoCatalogo catalogo;
+    private final Fretes fretes;
 
-    CarrinhoApi(Sessao sessao, Carrinhos carrinhos, CopiaDoCatalogo catalogo) {
+    CarrinhoApi(Sessao sessao, Carrinhos carrinhos, CopiaDoCatalogo catalogo, Fretes fretes) {
         this.sessao = sessao;
         this.carrinhos = carrinhos;
         this.catalogo = catalogo;
+        this.fretes = fretes;
     }
 
     @GET
     public Carrinho ver() {
-        List<ItemCarrinho> itens = carrinhos.ler(sessao.id());
+        return mostrar(carrinhos.ler(sessao.id()));
+    }
+
+    private Carrinho mostrar(List<ItemCarrinho> itens) {
         Map<Long, ProdutoCopia> produtos = catalogo.produtos(itens.stream().map(ItemCarrinho::produtoId).toList());
         List<Linha> linhas = new ArrayList<>();
         long total = 0;
@@ -55,7 +63,7 @@ class CarrinhoApi {
                     p.precoCentavos() == item.precoCentavos() ? null : item.precoCentavos(), p.ativo()));
             total += p.ativo() ? (long) p.precoCentavos() * item.quantidade() : 0;
         }
-        return new Carrinho(linhas, total);
+        return new Carrinho(linhas, total, fretes.ligado());
     }
 
     @PUT
@@ -69,8 +77,10 @@ class CarrinhoApi {
         if (atuais.size() >= PRODUTOS_DIFERENTES && atuais.stream().noneMatch(i -> i.produtoId() == produto)) {
             throw new ErroNegocio(422, "CARRINHO_CHEIO", "O carrinho aceita até " + PRODUTOS_DIFERENTES + " produtos diferentes");
         }
-        carrinhos.gravar(sessao.id(), new ItemCarrinho(produto, q.quantidade(), p.precoCentavos()));
-        return ver();
+        ItemCarrinho novo = new ItemCarrinho(produto, q.quantidade(), p.precoCentavos());
+        carrinhos.gravar(sessao.id(), novo);
+        return mostrar(Stream.concat(atuais.stream().filter(i -> i.produtoId() != produto), Stream.of(novo))
+                .sorted(Comparator.comparingLong(ItemCarrinho::produtoId)).toList());
     }
 
     @DELETE

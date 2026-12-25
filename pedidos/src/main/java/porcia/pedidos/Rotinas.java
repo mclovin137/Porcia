@@ -36,5 +36,7 @@ class Rotinas {
     void limpar() {
         outbox.apagarAntigos();
         banco.executar("delete from carrinho_item where vence_em < now()");
+        banco.executar("delete from frete_cotado where vence_em < now()");
+        banco.executar("delete from fila where entrou_em < now() - interval '1 day'");
     }
 }

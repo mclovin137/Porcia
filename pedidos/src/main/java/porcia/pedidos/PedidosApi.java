@@ -33,7 +33,7 @@ class PedidosApi {
     @POST
     public RestResponse<Pedido> comprar(@HeaderParam("Idempotency-Key") @NotNull @Pattern(regexp = "[A-Za-z0-9_-]{8,64}") String chave,
                                         @Valid @NotNull Compra compra) {
-        Checkout.Resultado r = checkout.comprar(sessao.id(), chave, simulacao ? compra : new Compra(compra.email(), compra.totalCentavos(), null));
+        Checkout.Resultado r = checkout.comprar(sessao.id(), chave, simulacao ? compra : new Compra(compra.email(), compra.totalCentavos(), null, compra.uf()));
         return RestResponse.status(r.novo() ? RestResponse.Status.CREATED : RestResponse.Status.OK, r.pedido());
     }
 
