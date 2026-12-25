@@ -80,6 +80,7 @@ class CatalogoTest {
         cadastrar("Café", 1000);
         given().queryParam("busca", "%").get("/api/produtos").then().body("itens", hasSize(0));
         given().queryParam("busca", "_af").get("/api/produtos").then().body("itens", hasSize(0));
+        given().urlEncodingEnabled(false).get("/api/produtos?busca=%00").then().statusCode(400).body("codigo", equalTo("ENTRADA_INVALIDA"));
     }
 
     @Test

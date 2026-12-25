@@ -3,6 +3,7 @@ package porcia.catalogo.produto.rest;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -32,7 +33,7 @@ class ProdutoREST {
     }
 
     @GET
-    public RestResponse<PaginaVitrineDTO> listar(@QueryParam("busca") @DefaultValue("") @Size(max = 80) String busca,
+    public RestResponse<PaginaVitrineDTO> listar(@QueryParam("busca") @DefaultValue("") @Size(max = 80) @Pattern(regexp = "\\P{Cntrl}*") String busca,
                                                  @QueryParam("pagina") @DefaultValue("0") @Min(0) @Max(1000) int pagina) {
         return comCache(listar.executar(TextoHelper.normalizar(busca), pagina));
     }

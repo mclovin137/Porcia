@@ -6,7 +6,7 @@ Manifest e Dockerfile são a fonte de versão.
 
 | Componente | Versão/fonte | Finalidade |
 |---|---|---|
-| Quarkus | 3.40.2 LTS, `pom.xml` | REST, banco, agendamento, cache, saúde e métricas |
+| Quarkus | 3.40.2.1 LTS, `pom.xml` | REST, banco, agendamento, cache, saúde e métricas |
 | AWS SDK 2 | pela plataforma do Quarkus | S3, SQS e DynamoDB. Clientes montados em `Montagem.java`, sem a configuração da extensão |
 | SmallRye Fault Tolerance | pela plataforma | Prazo, nova tentativa e disjuntor do pagamento |
 | Flyway, PostgreSQL JDBC | pela plataforma | Migrações e SQL direto, sem ORM |

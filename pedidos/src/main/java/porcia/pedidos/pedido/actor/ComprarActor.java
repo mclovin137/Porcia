@@ -4,7 +4,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
-import porcia.pedidos.fila.actor.UsarVezActor;
 import porcia.pedidos.pedido.builder.PedidoBuilder;
 import porcia.pedidos.pedido.dominio.DadosDaCompra;
 import porcia.pedidos.pedido.dominio.Pedido;
@@ -23,17 +22,15 @@ public class ComprarActor {
     private static final Logger REGISTRO = Logger.getLogger(ComprarActor.class);
 
     private final ReservarPedidoActor reservar;
-    private final UsarVezActor usarVez;
     private final CobrarPedidoActor cobrar;
     private final ConsultarPedidoActor consultar;
     private final ICarrinhoDAO carrinhos;
     private final PedidoBuilder builder;
     private final boolean simulacao;
 
-    ComprarActor(ReservarPedidoActor reservar, UsarVezActor usarVez, CobrarPedidoActor cobrar, ConsultarPedidoActor consultar, ICarrinhoDAO carrinhos,
+    ComprarActor(ReservarPedidoActor reservar, CobrarPedidoActor cobrar, ConsultarPedidoActor consultar, ICarrinhoDAO carrinhos,
                  PedidoBuilder builder, @ConfigProperty(name = "porcia.pagamento.simulacao") boolean simulacao) {
         this.reservar = reservar;
-        this.usarVez = usarVez;
         this.cobrar = cobrar;
         this.consultar = consultar;
         this.carrinhos = carrinhos;
@@ -48,7 +45,6 @@ public class ComprarActor {
         if (!reserva.novo()) {
             return new Resultado(builder.resposta(pedido), false);
         }
-        usarVez.executar(sessao);
         esvaziar(sessao, pedido);
         cobrar.executar(new PedidoEmAberto(pedido.id(), pedido.totalCentavos(), dados.cenario(), false));
         return new Resultado(consultar.executar(sessao, pedido.id()), true);

@@ -6,6 +6,7 @@ import java.util.Map;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.fila.actor.UsarVezActor;
 import porcia.pedidos.pedido.dao.PedidoDAO;
 import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.dominio.Pedido;
@@ -16,10 +17,12 @@ public class GravarReservaActor {
 
     private final PedidoDAO pedidos;
     private final EstoqueDAO estoque;
+    private final UsarVezActor usarVez;
 
-    GravarReservaActor(PedidoDAO pedidos, EstoqueDAO estoque) {
+    GravarReservaActor(PedidoDAO pedidos, EstoqueDAO estoque, UsarVezActor usarVez) {
         this.pedidos = pedidos;
         this.estoque = estoque;
+        this.usarVez = usarVez;
     }
 
     /** Falso se outra chamada com a mesma chave gravou antes. */
@@ -31,6 +34,7 @@ public class GravarReservaActor {
         if (!pedidos.criar(novo)) {
             return false;
         }
+        usarVez.executar(novo.sessao());
         for (Pedido.Item item : novo.itens()) {
             if (!estoque.reservar(item.produtoId(), item.quantidade())) {
                 throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "ESGOTADO", item.nome() + " esgotou", Map.of("produtoId", item.produtoId()));

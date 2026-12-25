@@ -11,8 +11,11 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.ResourceArg;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,8 @@ import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.pedido.dto.PedidoDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
+import porcia.pedidos.sessao.rest.PortaDaSessao;
+import porcia.pedidos.sessao.rest.Sessao;
 
 /** Etapa 7: fila de entrada e frete pelo Ariel, os dois ligados. */
 @QuarkusTest
@@ -163,6 +168,44 @@ class ExtensoesTest {
         banco.executar("update fila set passe_ate = now() - interval '1 second' where sessao = ?", sessao);
         banco.executar("update fila_ritmo set liberados = (select last_value from fila_numero)");
         assertFalse(fila.executar(sessao).liberado());
-        given().post("/api/fila").then().statusCode(200).body("liberado", equalTo(false)).body("posicao", equalTo(2));
+        String cookie = "c".repeat(64);
+        Sessao outra = new Sessao();
+        outra.definir(cookie);
+        carrinhos.gravar(outra.id(), new ItemCarrinho(Loja.CAFE, 1, Loja.PRECO_CAFE));
+        given().header("Cookie", PortaDaSessao.COOKIE + "=" + cookie).post("/api/fila").then().statusCode(200).body("liberado", equalTo(false))
+                .body("posicao", equalTo(2));
+    }
+
+    /** Uma vez vale uma compra, mesmo com doze chamadas simultâneas e chaves diferentes. */
+    @Test
+    void umPasseNaoValeVariasComprasSimultaneas() throws Exception {
+        String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
+        filaCom(1);
+        fretes.executar(sessao, "MG", carrinhos.ler(sessao));
+        List<Callable<Boolean>> compras = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            String chave = "chave-%04d".formatted(i);
+            compras.add(() -> {
+                try {
+                    return comprar.executar(sessao, chave, para("MG", 3800)).novo();
+                } catch (ErroNegocio e) {
+                    return false;
+                }
+            });
+        }
+        int feitas = 0;
+        try (var linhas = Executors.newFixedThreadPool(12)) {
+            for (var f : linhas.invokeAll(compras)) {
+                feitas += f.get() ? 1 : 0;
+            }
+        }
+        assertEquals(1, feitas);
+        Loja.conferir(estoque);
+    }
+
+    @Test
+    void semCarrinhoNaoEntraNaFila() {
+        given().post("/api/fila").then().statusCode(422);
+        assertEquals(0, banco.buscar("select count(*) from fila", r -> r.getInt(1)).orElseThrow());
     }
 }

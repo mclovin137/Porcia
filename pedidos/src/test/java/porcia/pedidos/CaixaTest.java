@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.lessThan;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,14 +13,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import io.quarkus.mailer.Mailer;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.ResourceArg;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import java.lang.reflect.Proxy;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -39,6 +43,7 @@ import porcia.comum.evento.dto.Evento;
 import porcia.pagamento.cobranca.actor.CobrarActor;
 import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pagamento.cobranca.dominio.Situacao;
+import porcia.pedidos.aviso.integracao.CorreioSmtp;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.estoque.dao.EstoqueDAO;
@@ -309,5 +314,34 @@ class CaixaTest {
         medidas.executar();
         given().baseUri("http://localhost:" + ConfigProvider.getConfig().getValue("quarkus.management.test-port", Integer.class))
                 .get("/q/metrics").then().statusCode(200).body(org.hamcrest.Matchers.containsString("porcia_pedidos_em_aberto 1.0"));
+    }
+
+    /** O e-mail sai dos pedidos que já acabaram, e a conta do estoque continua fechando. */
+    @Test
+    void emailEhEsquecidoDepoisDoPrazo() {
+        UUID antigo = comprar.executar(sessao, "chave-1234", compra(null)).pedido().id();
+        publicarPendentes.executar(new PublicadorDireto(tratar::executar));
+        UUID semAviso = comprar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-5678", compra(null)).pedido().id();
+        banco.executar("update pedido set alterado_em = now() - interval '31 days'");
+        UUID recente = comprar.executar(Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE), "chave-9012", compra(Cenario.RECUSAR)).pedido().id();
+        assertEquals(1, pedidos.esquecerEmails(Duration.ofDays(30)));
+        assertEquals("", email(antigo));
+        assertEquals("ana@exemplo.test", email(semAviso), "sem aviso enviado, o endereço ainda é necessário");
+        assertEquals("ana@exemplo.test", email(recente));
+        Loja.conferir(estoque);
+    }
+
+    private String email(UUID id) {
+        return banco.buscar("select email from pedido where id = ?", r -> r.getString(1), id).orElseThrow();
+    }
+
+    @Test
+    void recusaDoServidorDeEmailNaoLevaOEnderecoAoLog() {
+        Mailer recusa = (Mailer) Proxy.newProxyInstance(Mailer.class.getClassLoader(), new Class<?>[] {Mailer.class}, (alvo, metodo, argumentos) -> {
+            throw new IllegalStateException("550 5.1.1 <ana@exemplo.test> desconhecido");
+        });
+        var erro = assertThrows(IllegalStateException.class, () -> new CorreioSmtp(recusa).confirmar(UUID.randomUUID(), "ana@exemplo.test", "a", "b"));
+        assertFalse(erro.getMessage().contains("ana@"));
+        assertNull(erro.getCause());
     }
 }

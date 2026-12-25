@@ -87,3 +87,7 @@ Vale para domínio, service, actor, builder e helper, sempre que deixar a regra 
 ## 0013. Campo não declarado é recusado, menos em evento
 
 As entradas da API recusam com 400 o campo que o DTO não declara, e todo 400 de validação traz o mesmo corpo das outras recusas, com o código `ENTRADA_INVALIDA`. Evento é a exceção: quem consome ignora campo novo, para que um serviço possa ser publicado antes do outro.
+
+## 0014. O e-mail sai do pedido
+
+O endereço serve só para o aviso. Trinta dias depois do estado final ele é apagado, e o pedido continua para a conta do estoque. Na loja pública o prazo é de um dia, porque ali nenhum e-mail é enviado. Pedido confirmado cujo aviso ainda não saiu mantém o endereço.
