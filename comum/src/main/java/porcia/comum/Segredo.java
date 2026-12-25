@@ -17,7 +17,7 @@ public final class Segredo {
 
     public void exigir(String autorizacao) {
         if (esperado == null || autorizacao == null || !MessageDigest.isEqual(esperado, autorizacao.getBytes(StandardCharsets.UTF_8))) {
-            throw new ErroNegocio(401, "NAO_AUTORIZADO", "Token ausente ou inválido");
+            throw new ErroNegocio(MotivoDaRecusa.NAO_AUTORIZADO, "NAO_AUTORIZADO", "Token ausente ou inválido");
         }
     }
 }

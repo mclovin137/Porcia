@@ -18,7 +18,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.sqs.SqsClient;
 
 /** Liga cada interface à implementação escolhida em {@code porcia.fotos.origem} e {@code porcia.eventos.destino}. */
-@RegisterForReflection(targets = {porcia.comum.Evento.class, porcia.comum.eventos.ProdutoAlterado.class, porcia.comum.ErroNegocio.Corpo.class})
+@RegisterForReflection(targets = {porcia.comum.Evento.class, porcia.comum.eventos.ProdutoAlterado.class, porcia.comum.ErroDTO.class})
 class Montagem {
 
     private static final S3Configuration POR_CAMINHO = S3Configuration.builder().pathStyleAccessEnabled(true).build();

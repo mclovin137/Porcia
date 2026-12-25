@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 /** Transforma o carrinho em pedido, uma vez por chave de idempotência: primeiro reserva o estoque, depois cobra. */
 @ApplicationScoped
@@ -69,7 +70,8 @@ class Checkout {
         List<ItemCarrinho> carrinho = carrinhos.ler(sessao);
         if (carrinho.isEmpty()) {
             // A chamada gêmea pode ter terminado e esvaziado o carrinho entre as duas leituras acima.
-            return repetido(sessao, chave, resumo).orElseThrow(() -> new ErroNegocio(422, "CARRINHO_VAZIO", "O carrinho está vazio ou venceu"));
+            return repetido(sessao, chave, resumo)
+                    .orElseThrow(() -> new ErroNegocio(MotivoDaRecusa.SEM_SENTIDO, "CARRINHO_VAZIO", "O carrinho está vazio ou venceu"));
         }
         fila.exigirVez(sessao);
         List<Pedido.Item> itens = comPrecoAtual(carrinho);
@@ -88,7 +90,7 @@ class Checkout {
 
     private static Pedido conferirResumo(Pedidos.Gravado g, String resumo) {
         if (!g.resumo().equals(resumo)) {
-            throw new ErroNegocio(422, "CHAVE_REUTILIZADA", "Esta chave de idempotência já foi usada em outra compra");
+            throw new ErroNegocio(MotivoDaRecusa.SEM_SENTIDO, "CHAVE_REUTILIZADA", "Esta chave de idempotência já foi usada em outra compra");
         }
         return g.pedido();
     }
@@ -100,7 +102,7 @@ class Checkout {
         }
         for (Pedido.Item item : itens) {
             if (!estoque.reservar(item.produtoId(), item.quantidade())) {
-                throw new ErroNegocio(409, "ESGOTADO", item.nome() + " esgotou", Map.of("produtoId", item.produtoId()));
+                throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "ESGOTADO", item.nome() + " esgotou", Map.of("produtoId", item.produtoId()));
             }
             pedidos.incluir(id, item);
         }
@@ -113,7 +115,7 @@ class Checkout {
         for (ItemCarrinho i : carrinho) {
             ProdutoCopia p = produtos.get(i.produtoId());
             if (p == null || !p.ativo()) {
-                throw new ErroNegocio(409, "FORA_DE_LINHA", "Um produto do carrinho saiu de linha", Map.of("produtoId", i.produtoId()));
+                throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "FORA_DE_LINHA", "Um produto do carrinho saiu de linha", Map.of("produtoId", i.produtoId()));
             }
             itens.add(new Pedido.Item(p.id(), p.nome(), i.quantidade(), p.precoCentavos()));
         }
@@ -124,7 +126,7 @@ class Checkout {
     /** Nunca cobra um valor que a pessoa não viu. */
     private static void conferirTotal(long atual, long aceito) {
         if (atual != aceito) {
-            throw new ErroNegocio(409, "TOTAL_MUDOU", "O total mudou desde que você abriu o carrinho", Map.of("totalCentavos", atual));
+            throw new ErroNegocio(MotivoDaRecusa.CONFLITO, "TOTAL_MUDOU", "O total mudou desde que você abriu o carrinho", Map.of("totalCentavos", atual));
         }
     }
 

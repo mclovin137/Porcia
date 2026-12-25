@@ -6,6 +6,7 @@ import java.util.Map;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
+import porcia.comum.MotivoDaRecusa;
 
 /**
  * Fila de entrada: num pico, as compras chegam ao estoque no ritmo que ele aguenta, na ordem de chegada. O número sai de uma sequência e a vez avança
@@ -49,7 +50,7 @@ class Fila {
     void exigirVez(String sessao) {
         Lugar l = lugar(sessao);
         if (!l.liberado()) {
-            throw new ErroNegocio(429, "FILA", "Muita gente comprando agora. Você está na fila.",
+            throw new ErroNegocio(MotivoDaRecusa.MUITAS_CHAMADAS, "FILA", "Muita gente comprando agora. Você está na fila.",
                     Map.of("posicao", l.posicao(), "esperaSegundos", l.esperaSegundos()));
         }
     }
