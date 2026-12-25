@@ -1,0 +1,29 @@
+# Publicar uma versão é mudar esta tag num commit; voltar é reverter o commit (docs/adr/0006).
+imagem:
+  registro: ghcr.io/mclovin137/porcia
+  tag: dev
+  politica: IfNotPresent
+apoio: porcia-apoio
+endereco: porcia.localhost
+fotosPublicas: http://localhost:8080
+# Cookie sem Secure: a loja local é http.
+sessaoSegura: false
+
+catalogo:
+  replicas: {minimo: 2, maximo: 10, cpu: 60}
+  # Etapa 7. Publicação gradual com Argo Rollouts: 20%, 50% e o resto, voltando sozinha se aparecer erro 5xx no Prometheus.
+  gradual: {ativo: false, prometheus: "http://prometheus.porcia-painel:9090"}
+  recursos: {requests: {cpu: 100m, memory: 96Mi}, limits: {memory: 320Mi}}
+pedidos:
+  replicas: 2
+  recursos: {requests: {cpu: 250m, memory: 384Mi}, limits: {memory: 640Mi}}
+  reserva: 10M
+  # Etapa 7. Frete: desligado, tabela ou ariel (exige o segredo porcia-ariel, com usuario e senha).
+  fila: {ativa: false, porSegundo: 50}
+  frete: {onde: desligado, ariel: {url: "", cidr: ""}}
+pagamento:
+  replicas: 1
+  recursos: {requests: {cpu: 100m, memory: 192Mi}, limits: {memory: 384Mi}}
+loja:
+  replicas: 2
+  recursos: {requests: {cpu: 20m, memory: 16Mi}, limits: {memory: 64Mi}}

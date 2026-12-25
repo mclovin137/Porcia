@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Ambiente local da Pórcia num cluster k3d. Loja em http://porcia.localhost:8080
+#   scripts/porcia subir [--nativo]     cria o cluster, compila, publica e cadastra os produtos (pode repetir)
+#   scripts/porcia publicar [--nativo]  recompila e troca a versão no cluster que já existe
+#   scripts/porcia argo [branch]        instala o Argo CD e entrega a loja a ele (as imagens vêm do GHCR)
+#   scripts/porcia gradual              instala o Argo Rollouts e liga a publicação gradual do catálogo
+#   scripts/porcia painel               sobe Prometheus e Grafana em http://painel.localhost:8080
+#   scripts/porcia conferir             confere a conta do estoque contra os pedidos
+#   scripts/porcia estado | derrubar
+# PORCIA_K3D_ARGS acrescenta opções ao "k3d cluster create" (por exemplo, um certificado de proxy).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+LOJA=porcia
+APOIO=porcia-apoio
+REGISTRO=ghcr.io/mclovin137/porcia
+export KUBECONFIG="$PWD/.contexto/kubeconfig"
+nativo=""
+for a in "${@:2}"; do [ "$a" = --nativo ] && nativo=sim; done
+
+exigir() { for f in "$@"; do command -v "$f" > /dev/null || { echo "falta instalar: $f" >&2; exit 1; }; done; }
+segredo() { kubectl -n "$1" get secret "$2" -o "jsonpath={.data.$3}" | base64 -d; }
+acaso() { openssl rand -hex 24; }
+
+compilar() {
+  local pular=(-DskipTests -Djacoco.skip)
+  mvn -B -ntp -q "${pular[@]}" package
+  if [ -n "$nativo" ]; then
+    mvn -B -ntp -q "${pular[@]}" -pl comum,catalogo package -Dquarkus.native.enabled=true -Dquarkus.package.jar.enabled=false -Dquarkus.native.container-build=true
+    docker build -q -f infra/imagens/nativo.Dockerfile --build-arg APP=catalogo -t "$REGISTRO/catalogo:$tag" .
+  else
+    docker build -q -f infra/imagens/jvm.Dockerfile --build-arg APP=catalogo -t "$REGISTRO/catalogo:$tag" .
+  fi
+  for app in pedidos pagamento; do docker build -q -f infra/imagens/jvm.Dockerfile --build-arg "APP=$app" -t "$REGISTRO/$app:$tag" .; done
+  loja/montar.sh
+  docker build -q -f infra/imagens/loja.Dockerfile -t "$REGISTRO/loja:$tag" .
+}
+
+criar_cluster() {
+  mkdir -p .contexto
+  # shellcheck disable=SC2086  # as opções extras são mesmo várias palavras
+  k3d cluster list porcia > /dev/null 2>&1 || k3d cluster create --config infra/k3d/cluster.yaml --kubeconfig-update-default=false ${PORCIA_K3D_ARGS:-}
+  (umask 077; k3d kubeconfig get porcia > "$KUBECONFIG")
+}
+
+# Senhas nascem aqui, ficam só no cluster e somem com ele.
+criar_segredos() {
+  for ns in "$LOJA" "$APOIO"; do kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f - > /dev/null; done
+  kubectl label namespace "$LOJA" pod-security.kubernetes.io/enforce=restricted --overwrite > /dev/null
+  kubectl -n "$APOIO" get secret porcia-senhas-do-banco > /dev/null 2>&1 && return
+  local pg catalogo pedidos pagamento
+  pg=$(acaso); catalogo=$(acaso); pedidos=$(acaso); pagamento=$(acaso)
+  kubectl -n "$APOIO" create secret generic porcia-senhas-do-banco --from-file=postgres=<(printf %s "$pg") --from-file=catalogo=<(printf %s "$catalogo") \
+    --from-file=pedidos=<(printf %s "$pedidos") --from-file=pagamento=<(printf %s "$pagamento") > /dev/null
+  kubectl -n "$LOJA" create secret generic porcia-senhas-do-banco --from-file=catalogo=<(printf %s "$catalogo") \
+    --from-file=pedidos=<(printf %s "$pedidos") --from-file=pagamento=<(printf %s "$pagamento") > /dev/null
+  kubectl -n "$LOJA" create secret generic porcia-administracao --from-file=token=<(acaso | tr -d '\n') > /dev/null
+}
+
+subir_apoio() {
+  helm upgrade --install apoio infra/helm/apoio -n "$APOIO" --wait --timeout 6m > /dev/null
+  kubectl -n "$LOJA" get secret porcia-aws-pedidos > /dev/null 2>&1 && return
+  local pod chaves
+  pod=$(kubectl -n "$APOIO" get pod -l app=floci -o name | head -1)
+  # A imagem do emulador não tem tar, então "kubectl cp" não serve.
+  for f in preparar.py politicas/catalogo.json politicas/pedidos.json; do
+    kubectl -n "$APOIO" exec -i "$pod" -- sh -c "mkdir -p /tmp/aws/politicas && cat > /tmp/aws/$f" < "infra/aws/$f"
+  done
+  chaves=$(kubectl -n "$APOIO" exec "$pod" -- python3 /tmp/aws/preparar.py)
+  for app in catalogo pedidos; do
+    kubectl -n "$LOJA" create secret generic "porcia-aws-$app" \
+      --from-file=id=<(printf %s "$chaves" | python3 -c "import json,sys;print(json.load(sys.stdin)['$app']['id'],end='')") \
+      --from-file=segredo=<(printf %s "$chaves" | python3 -c "import json,sys;print(json.load(sys.stdin)['$app']['segredo'],end='')") > /dev/null
+  done
+}
+
+publicar() {
+  tag="local-$(date +%s)"
+  compilar
+  k3d image import -c porcia "$REGISTRO"/{catalogo,pedidos,pagamento,loja}:"$tag" > /dev/null
+  helm upgrade --install porcia infra/helm/porcia -n "$LOJA" --set "imagem.tag=$tag" --wait --timeout 6m > /dev/null
+}
+
+argo() {
+  local versao=v3.2.1
+  kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f - > /dev/null
+  kubectl apply -n argocd --server-side --force-conflicts -f "https://raw.githubusercontent.com/argoproj/argo-cd/$versao/manifests/core-install.yaml" > /dev/null
+  kubectl -n argocd rollout status deploy/argocd-repo-server --timeout 5m
+  kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout 5m
+  # Daqui em diante quem manda é o Git: o Helm local deixa de cuidar da loja, sem apagar nada do que está no ar.
+  kubectl -n "$LOJA" delete secret -l owner=helm,name=porcia > /dev/null
+  sed "s#targetRevision: main#targetRevision: ${1:-main}#" infra/argocd/porcia.yaml | kubectl apply -f -
+  for _ in $(seq 60); do
+    [ "$(kubectl -n argocd get application porcia -o 'jsonpath={.status.sync.status}/{.status.health.status}')" = Synced/Healthy ] && { echo "Argo CD: loja sincronizada"; return; }
+    sleep 5
+  done
+  kubectl -n argocd get application porcia -o yaml | tail -40; return 1
+}
+
+gradual() {
+  kubectl create namespace argo-rollouts --dry-run=client -o yaml | kubectl apply -f - > /dev/null
+  kubectl apply -n argo-rollouts --server-side -f https://github.com/argoproj/argo-rollouts/releases/download/v1.8.3/install.yaml > /dev/null
+  kubectl -n argo-rollouts rollout status deploy/argo-rollouts --timeout 5m
+  helm upgrade porcia infra/helm/porcia -n "$LOJA" --reuse-values --set catalogo.gradual.ativo=true > /dev/null
+  echo "catálogo com publicação gradual; acompanhe com: kubectl -n $LOJA get rollout catalogo -w"
+}
+
+case "${1:-}" in
+  subir)
+    exigir docker k3d kubectl helm mvn java python3 openssl
+    criar_cluster; criar_segredos; subir_apoio; publicar
+    PORCIA_ADMIN_TOKEN=$(segredo "$LOJA" porcia-administracao token) python3 scripts/semear.py http://porcia.localhost:8080
+    echo "Loja: http://porcia.localhost:8080   E-mails: http://correio.localhost:8080" ;;
+  publicar) exigir docker k3d helm mvn; publicar ;;
+  gradual) exigir kubectl curl helm; gradual ;;
+  painel) helm upgrade --install painel infra/helm/painel -n porcia-painel --create-namespace --wait --timeout 6m > /dev/null && echo "Painel: http://painel.localhost:8080" ;;
+  argo) exigir kubectl curl; argo "${2:-}" ;;
+  conferir)
+    curl -fsS -H "Authorization: Bearer $(segredo "$LOJA" porcia-administracao token)" http://porcia.localhost:8080/api/admin/conferencia | python3 -c '
+import json, sys
+r = json.load(sys.stdin)
+for p in r["produtos"]:
+    print("{produtoId:>4}  inicial {inicial:>6} = disponível {disponivel:>6} + reservado {reservado:>5} + vendido {vendido:>6}  {0}".format("ok" if p["certo"] else "ERRADO", **p))
+sys.exit(0 if r["certo"] else 1)' ;;
+  estado) kubectl get pods,hpa -n "$LOJA"; kubectl get pods -n "$APOIO" ;;
+  token) segredo "$LOJA" porcia-administracao token ;;
+  derrubar) k3d cluster delete porcia ;;
+  *) sed -n '2,11p' "$0" | cut -c3-; exit 2 ;;
+esac

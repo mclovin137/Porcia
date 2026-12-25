@@ -1,0 +1,1 @@
+{{ include "porcia.servico" (dict "raiz" . "nome" "loja" "porta" 8080 "recursos" .Values.loja.recursos "replicas" .Values.loja.replicas) }}

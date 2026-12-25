@@ -1,0 +1,30 @@
+# Só o que o navegador e a administração usam. /interno e o pagamento não têm entrada.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: porcia
+  annotations: {traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-tentar-de-novo@kubernetescrd}
+spec:
+  rules:
+    - host: {{ .Values.endereco }}
+      http:
+        paths:
+          {{- range $caminho, $servico := dict "/api/produtos" "catalogo" "/api/" "pedidos" "/" "loja" }}
+          - {path: {{ $caminho }}, pathType: Prefix, backend: {service: {name: {{ $servico }}, port: {name: http}}}}
+          {{- end }}
+---
+# Se a réplica sumiu sem responder, a chamada vai para outra. É seguro porque toda escrita da loja pode ser repetida: a compra tem chave de
+# idempotência, e carrinho, estoque e cadastro definem um valor em vez de somar. O cadastro de produto novo é a exceção, e fica fora.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: tentar-de-novo}
+spec: {retry: {attempts: 3, initialInterval: 100ms}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: porcia-cadastro}
+spec:
+  rules:
+    - host: {{ .Values.endereco }}
+      http:
+        paths: [{path: /api/admin/produtos, pathType: Prefix, backend: {service: {name: catalogo, port: {name: http}}}}]

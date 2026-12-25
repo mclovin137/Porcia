@@ -1,0 +1,4 @@
+apiVersion: v2
+name: porcia
+description: A loja. Página, catálogo, pedidos e pagamento falso.
+version: 0.1.0

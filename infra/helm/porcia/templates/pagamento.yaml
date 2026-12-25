@@ -1,0 +1,2 @@
+{{- $c := dict "raiz" . "nome" "pagamento" "porta" 8083 "saude" true "recursos" .Values.pagamento.recursos "replicas" .Values.pagamento.replicas -}}
+{{ include "porcia.servico" (merge (dict "env" (include "porcia.banco" $c)) $c) }}

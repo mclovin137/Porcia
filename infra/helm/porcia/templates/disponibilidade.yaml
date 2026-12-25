@@ -1,0 +1,8 @@
+{{- /* Uma réplica por vez pode sair em manutenção; as outras seguem atendendo. */ -}}
+{{- range list "catalogo" "pedidos" "loja" }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: {{ . }}}
+spec: {maxUnavailable: 1, selector: {matchLabels: {app: {{ . }}}}}
+{{- end }}

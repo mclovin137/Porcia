@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Service
+metadata: {name: floci}
+spec:
+  selector: {app: floci}
+  ports: [{port: 4566}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: floci}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: {{ .Values.floci.disco }}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: floci}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: floci}}
+  template:
+    metadata: {labels: {app: floci}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: floci
+          image: {{ .Values.floci.imagem }}
+          ports: [{containerPort: 4566}]
+          env:
+            # Como na AWS: assinatura conferida e política aplicada a cada chamada.
+            - {name: FLOCI_AUTH_VALIDATE_SIGNATURES, value: "true"}
+            - {name: FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED, value: "true"}
+            - {name: FLOCI_SERVICES_S3_ENFORCE_AUTH, value: "true"}
+            - {name: FLOCI_STORAGE_MODE, value: hybrid}
+            - {name: FLOCI_HOSTNAME, value: floci.{{ .Release.Namespace }}}
+          readinessProbe: {httpGet: {path: /_floci/health, port: 4566}, periodSeconds: 3}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 768Mi}}
+          volumeMounts: [{name: dados, mountPath: /app/data}]
+      volumes: [{name: dados, persistentVolumeClaim: {claimName: floci}}]
+---
+# O navegador só alcança o balde das fotos, e só com endereço assinado.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: fotos}
+spec:
+  rules:
+    - host: {{ .Values.enderecos.fotos }}
+      http:
+        paths: [{path: /porcia-fotos/produtos/, pathType: Prefix, backend: {service: {name: floci, port: {number: 4566}}}}]

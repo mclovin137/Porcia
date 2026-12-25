@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec:
+  clusterIP: None
+  selector: {app: postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: postgres-preparo}
+data:
+  preparar.sh: |-
+{{ .Files.Get "arquivos/preparar.sh" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: postgres}
+spec:
+  serviceName: postgres
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.imagem }}
+          args: [-c, max_connections=200, -c, shared_buffers=256MB, -c, log_lock_waits=on]
+          ports: [{containerPort: 5432}]
+          env:
+            - {name: POSTGRES_DB, value: porcia}
+            - {name: POSTGRES_PASSWORD_FILE, value: /senhas/postgres}
+            - {name: PGDATA, value: /dados/pg}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, postgres, -d, porcia, -h, 127.0.0.1]}
+            periodSeconds: 3
+          resources: {requests: {cpu: 200m, memory: 384Mi}, limits: {memory: 1Gi}}
+          volumeMounts:
+            - {name: dados, mountPath: /dados}
+            - {name: senhas, mountPath: /senhas, readOnly: true}
+            - {name: preparo, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+      volumes:
+        - {name: senhas, secret: {secretName: porcia-senhas-do-banco}}
+        - {name: preparo, configMap: {name: postgres-preparo, defaultMode: 0755}}
+  volumeClaimTemplates:
+    - metadata: {name: dados}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: {{ .Values.postgres.disco }}}}}

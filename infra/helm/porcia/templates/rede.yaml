@@ -1,0 +1,75 @@
+{{- /* Tudo fechado, na entrada e na saída; cada serviço abre só o que usa. */ -}}
+{{- $apoio := .Values.apoio -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: fechado}
+spec: {podSelector: {}, policyTypes: [Ingress, Egress]}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: nomes-e-metricas}
+spec:
+  podSelector: {matchExpressions: [{key: app, operator: In, values: [catalogo, pedidos, pagamento]}]}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: porcia-painel}}}]
+      ports: [{port: 9000}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+{{- range list (dict "nome" "catalogo" "porta" 8081) (dict "nome" "pedidos" "porta" 8082) (dict "nome" "loja" "porta" 8080) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: entrada-{{ .nome }}}
+spec:
+  podSelector: {matchLabels: {app: {{ .nome }}}}
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}}]
+      ports: [{port: {{ .porta }}}]
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: entrada-pagamento}
+spec:
+  podSelector: {matchLabels: {app: pagamento}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: pedidos}}}]
+      ports: [{port: 8083}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: saida-pedidos-pagamento}
+spec:
+  podSelector: {matchLabels: {app: pedidos}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: pagamento}}}]
+      ports: [{port: 8083}]
+{{- range $app, $destinos := dict "catalogo" (list (dict "app" "postgres" "porta" 5432) (dict "app" "floci" "porta" 4566)) "pedidos" (list (dict "app" "postgres" "porta" 5432) (dict "app" "floci" "porta" 4566) (dict "app" "mailpit" "porta" 1025)) "pagamento" (list (dict "app" "postgres" "porta" 5432)) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: saida-{{ $app }}-apoio}
+spec:
+  podSelector: {matchLabels: {app: {{ $app }}}}
+  policyTypes: [Egress]
+  egress:
+    {{- range $destinos }}
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ $apoio }}}}, podSelector: {matchLabels: {app: {{ .app }}}}}]
+      ports: [{port: {{ .porta }}}]
+    {{- end }}
+{{- end }}
+{{- with .Values.pedidos.frete }}
+{{- if and (eq .onde "ariel") .ariel.cidr }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: saida-pedidos-ariel}
+spec:
+  podSelector: {matchLabels: {app: pedidos}}
+  policyTypes: [Egress]
+  egress: [{to: [{ipBlock: {cidr: {{ .ariel.cidr }}}}]}]
+{{- end }}
+{{- end }}

@@ -1,0 +1,49 @@
+{{- $c := dict "raiz" . "nome" "catalogo" "porta" 8081 "saude" true "recursos" .Values.catalogo.recursos -}}
+{{- $env := printf "%s\n%s\n- {name: PORCIA_FOTOS_ENDERECO_PUBLICO, value: %q}" (include "porcia.banco" $c) (include "porcia.aws" $c) .Values.fotosPublicas -}}
+{{- $c = merge (dict "env" $env) $c -}}
+{{- if .Values.catalogo.gradual.ativo }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: catalogo, labels: {app: catalogo}}
+spec:
+  revisionHistoryLimit: 3
+  selector: {matchLabels: {app: catalogo}}
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      analysis: {templates: [{templateName: catalogo-sem-erro}], startingStep: 1}
+      steps: [{setWeight: 20}, {pause: {duration: 30s}}, {setWeight: 50}, {pause: {duration: 30s}}]
+  template: {{ include "porcia.pod" $c | nindent 4 }}
+{{ include "porcia.endereco" $c }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: {name: catalogo-sem-erro}
+spec:
+  metrics:
+    - name: respostas-5xx
+      interval: 10s
+      failureLimit: 1
+      successCondition: result[0] == 0
+      provider:
+        prometheus:
+          address: {{ .Values.catalogo.gradual.prometheus }}
+          query: sum(increase(http_server_requests_seconds_count{app="catalogo",status=~"5.."}[30s])) or vector(0)
+{{- else }}
+{{ include "porcia.servico" $c }}
+{{- end }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: catalogo}
+spec:
+  scaleTargetRef: {{ if .Values.catalogo.gradual.ativo }}{apiVersion: argoproj.io/v1alpha1, kind: Rollout, name: catalogo}{{ else }}{apiVersion: apps/v1, kind: Deployment, name: catalogo}{{ end }}
+  minReplicas: {{ .Values.catalogo.replicas.minimo }}
+  maxReplicas: {{ .Values.catalogo.replicas.maximo }}
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: {{ .Values.catalogo.replicas.cpu }}}}
+  behavior:
+    scaleUp: {stabilizationWindowSeconds: 0, policies: [{type: Percent, value: 100, periodSeconds: 15}, {type: Pods, value: 2, periodSeconds: 15}]}
+    scaleDown: {stabilizationWindowSeconds: 120, policies: [{type: Pods, value: 1, periodSeconds: 30}]}

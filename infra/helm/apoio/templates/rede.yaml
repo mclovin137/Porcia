@@ -1,0 +1,46 @@
+{{- /* Quem pode chegar a cada apoio. O que não está aqui é recusado. */ -}}
+{{- $loja := .Values.espacoDaLoja -}}
+{{- define "apoio.daLoja" -}}
+- namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .loja }}}}
+  podSelector: {matchExpressions: [{key: app, operator: In, values: [{{ join ", " .apps }}]}]}
+{{- end -}}
+{{- define "apoio.daEntrada" -}}
+- namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+  podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: postgres}
+spec:
+  podSelector: {matchLabels: {app: postgres}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+{{ include "apoio.daLoja" (dict "loja" $loja "apps" (list "catalogo" "pedidos" "pagamento")) | indent 8 }}
+      ports: [{port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: floci}
+spec:
+  podSelector: {matchLabels: {app: floci}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+{{ include "apoio.daLoja" (dict "loja" $loja "apps" (list "catalogo" "pedidos")) | indent 8 }}
+{{ include "apoio.daEntrada" . | indent 8 }}
+      ports: [{port: 4566}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mailpit}
+spec:
+  podSelector: {matchLabels: {app: mailpit}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+{{ include "apoio.daLoja" (dict "loja" $loja "apps" (list "pedidos")) | indent 8 }}
+      ports: [{port: 1025}]
+    - from:
+{{ include "apoio.daEntrada" . | indent 8 }}
+      ports: [{port: 8025}]
