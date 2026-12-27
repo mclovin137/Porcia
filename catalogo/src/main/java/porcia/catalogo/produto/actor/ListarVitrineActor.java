@@ -6,7 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import porcia.catalogo.foto.integracao.IArmazemDeFotos;
 import porcia.catalogo.produto.builder.ProdutoBuilder;
-import porcia.catalogo.produto.dao.ProdutoDAO;
+import porcia.catalogo.produto.dao.IProdutoDAO;
 import porcia.catalogo.produto.dominio.Produto;
 import porcia.catalogo.produto.dto.ItemVitrineDTO;
 import porcia.catalogo.produto.dto.PaginaVitrineDTO;
@@ -17,12 +17,12 @@ import porcia.catalogo.produto.service.VitrineService;
 @ApplicationScoped
 public class ListarVitrineActor {
 
-    private final ProdutoDAO produtos;
+    private final IProdutoDAO produtos;
     private final IArmazemDeFotos fotos;
     private final VitrineService vitrine;
     private final ProdutoBuilder builder;
 
-    ListarVitrineActor(ProdutoDAO produtos, IArmazemDeFotos fotos, VitrineService vitrine, ProdutoBuilder builder) {
+    ListarVitrineActor(IProdutoDAO produtos, IArmazemDeFotos fotos, VitrineService vitrine, ProdutoBuilder builder) {
         this.produtos = produtos;
         this.fotos = fotos;
         this.vitrine = vitrine;

@@ -1,14 +1,14 @@
 package porcia.comum.evento.actor;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import porcia.comum.evento.dao.OutboxDAO;
+import porcia.comum.evento.dao.IOutboxDAO;
 
 @ApplicationScoped
 public class LimparEventosActor {
 
-    private final OutboxDAO outbox;
+    private final IOutboxDAO outbox;
 
-    LimparEventosActor(OutboxDAO outbox) {
+    LimparEventosActor(IOutboxDAO outbox) {
         this.outbox = outbox;
     }
 

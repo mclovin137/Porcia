@@ -16,7 +16,7 @@ import javax.sql.DataSource;
 public class Banco {
 
     @FunctionalInterface
-    public interface Leitor<T> {
+    public interface ILeitor<T> {
         T ler(ResultSet linha) throws SQLException;
     }
 
@@ -26,7 +26,7 @@ public class Banco {
         this.fonte = fonte;
     }
 
-    public <T> List<T> listar(String sql, Leitor<T> leitor, Object... parametros) {
+    public <T> List<T> listar(String sql, ILeitor<T> leitor, Object... parametros) {
         try (Connection c = fonte.getConnection(); PreparedStatement p = preparar(c, sql, parametros); ResultSet r = p.executeQuery()) {
             List<T> linhas = new ArrayList<>();
             while (r.next()) {
@@ -38,7 +38,7 @@ public class Banco {
         }
     }
 
-    public <T> Optional<T> buscar(String sql, Leitor<T> leitor, Object... parametros) {
+    public <T> Optional<T> buscar(String sql, ILeitor<T> leitor, Object... parametros) {
         return listar(sql, leitor, parametros).stream().findFirst();
     }
 

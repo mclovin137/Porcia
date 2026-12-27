@@ -4,7 +4,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
-import porcia.comum.evento.dao.OutboxDAO;
+import porcia.comum.evento.dao.IOutboxDAO;
 import porcia.comum.evento.dto.Evento;
 import porcia.comum.evento.integracao.IPublicador;
 
@@ -17,10 +17,10 @@ public class PublicarPendentesActor {
 
     public static final int LOTE = 10;
 
-    private final OutboxDAO outbox;
+    private final IOutboxDAO outbox;
     private final MeterRegistry metricas;
 
-    PublicarPendentesActor(OutboxDAO outbox, MeterRegistry metricas) {
+    PublicarPendentesActor(IOutboxDAO outbox, MeterRegistry metricas) {
         this.outbox = outbox;
         this.metricas = metricas;
     }

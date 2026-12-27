@@ -5,7 +5,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.UUID;
 import porcia.comum.evento.builder.EventoBuilder;
-import porcia.comum.evento.dao.OutboxDAO;
+import porcia.comum.evento.dao.IOutboxDAO;
 import porcia.comum.evento.dto.PedidoConfirmado;
 import porcia.pagamento.cobranca.dominio.Situacao;
 import porcia.pedidos.estoque.dao.EstoqueDAO;
@@ -19,12 +19,12 @@ public class ConcluirPedidoActor {
 
     private final PedidoDAO pedidos;
     private final EstoqueDAO estoque;
-    private final OutboxDAO outbox;
+    private final IOutboxDAO outbox;
     private final EventoBuilder eventos;
     private final PedidoService service;
     private final MeterRegistry metricas;
 
-    ConcluirPedidoActor(PedidoDAO pedidos, EstoqueDAO estoque, OutboxDAO outbox, EventoBuilder eventos, PedidoService service, MeterRegistry metricas) {
+    ConcluirPedidoActor(PedidoDAO pedidos, EstoqueDAO estoque, IOutboxDAO outbox, EventoBuilder eventos, PedidoService service, MeterRegistry metricas) {
         this.pedidos = pedidos;
         this.estoque = estoque;
         this.outbox = outbox;

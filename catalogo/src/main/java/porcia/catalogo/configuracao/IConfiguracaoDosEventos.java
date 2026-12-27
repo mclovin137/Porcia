@@ -5,7 +5,7 @@ import java.net.URI;
 import java.util.Optional;
 
 @ConfigMapping(prefix = "porcia.eventos")
-interface ConfiguracaoDosEventos {
+interface IConfiguracaoDosEventos {
     String destino();
 
     String fila();

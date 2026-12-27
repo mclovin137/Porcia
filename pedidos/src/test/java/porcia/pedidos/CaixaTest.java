@@ -38,7 +38,7 @@ import porcia.comum.Banco;
 import porcia.comum.Nuvem;
 import porcia.comum.evento.actor.PublicarPendentesActor;
 import porcia.comum.evento.builder.EventoBuilder;
-import porcia.comum.evento.dao.OutboxDAO;
+import porcia.comum.evento.dao.IOutboxDAO;
 import porcia.comum.evento.dto.Evento;
 import porcia.pagamento.cobranca.actor.CobrarActor;
 import porcia.pagamento.cobranca.dominio.Cenario;
@@ -103,7 +103,7 @@ class CaixaTest {
     PublicarPendentesActor publicarPendentes;
 
     @Inject
-    OutboxDAO outbox;
+    IOutboxDAO outbox;
 
     @Inject
     EventoBuilder eventos;

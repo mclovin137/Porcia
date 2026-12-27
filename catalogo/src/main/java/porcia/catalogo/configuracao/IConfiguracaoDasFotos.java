@@ -5,7 +5,7 @@ import java.net.URI;
 import java.time.Duration;
 
 @ConfigMapping(prefix = "porcia.fotos")
-public interface ConfiguracaoDasFotos {
+public interface IConfiguracaoDasFotos {
     String origem();
 
     String balde();

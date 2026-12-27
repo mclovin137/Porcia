@@ -11,7 +11,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import org.jboss.resteasy.reactive.RestResponse;
-import porcia.catalogo.configuracao.ConfiguracaoDaVitrine;
+import porcia.catalogo.configuracao.IConfiguracaoDaVitrine;
 import porcia.catalogo.produto.actor.ConsultarProdutoActor;
 import porcia.catalogo.produto.actor.ListarVitrineActor;
 import porcia.catalogo.produto.dto.ItemVitrineDTO;
@@ -26,7 +26,7 @@ class ProdutoREST {
     private final ConsultarProdutoActor consultar;
     private final String cacheNoNavegador;
 
-    ProdutoREST(ListarVitrineActor listar, ConsultarProdutoActor consultar, ConfiguracaoDaVitrine configuracao) {
+    ProdutoREST(ListarVitrineActor listar, ConsultarProdutoActor consultar, IConfiguracaoDaVitrine configuracao) {
         this.listar = listar;
         this.consultar = consultar;
         this.cacheNoNavegador = "private, max-age=" + configuracao.cacheNavegador().toSeconds();

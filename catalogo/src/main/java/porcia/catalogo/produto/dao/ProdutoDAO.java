@@ -11,7 +11,7 @@ import porcia.comum.Banco;
 import porcia.comum.ErroNegocio;
 
 @ApplicationScoped
-public class ProdutoDAO {
+public class ProdutoDAO implements IProdutoDAO {
 
     private static final String COLUNAS = "id, nome, descricao, preco_centavos, peso_gramas, volume_cm3, foto, ativo, versao";
 
@@ -21,16 +21,18 @@ public class ProdutoDAO {
         this.banco = banco;
     }
 
-    /** {@code padrao} já vem com os curingas digitados neutralizados. */
+    @Override
     public List<Produto> listarAtivos(String padrao, int pular, int limite) {
         return banco.listar("select " + COLUNAS + " from produto where ativo and busca like ? order by nome, id limit ? offset ?", ProdutoDAO::ler, padrao,
                 limite, pular);
     }
 
+    @Override
     public Optional<Produto> buscarAtivo(long id) {
         return banco.buscar("select " + COLUNAS + " from produto where ativo and id = ?", ProdutoDAO::ler, id);
     }
 
+    @Override
     public Produto criar(DadosDoProduto d) {
         return banco.buscar("""
                 insert into produto (nome, descricao, busca, preco_centavos, peso_gramas, volume_cm3, ativo) values (?, ?, ?, ?, ?, ?, ?)
@@ -38,6 +40,7 @@ public class ProdutoDAO {
                 d.ativo()).orElseThrow();
     }
 
+    @Override
     public Produto alterar(long id, DadosDoProduto d) {
         return banco.buscar("""
                 update produto set nome = ?, descricao = ?, busca = ?, preco_centavos = ?, peso_gramas = ?, volume_cm3 = ?, ativo = ?,
@@ -46,13 +49,14 @@ public class ProdutoDAO {
                 d.volumeCm3(), d.ativo(), id).orElseThrow(ProdutoDAO::inexistente);
     }
 
-    /** A foto não interessa a pedidos: não muda a versão. */
+    @Override
     public void trocarFoto(long id, String chave) {
         if (banco.executar("update produto set foto = ?, alterado_em = now() where id = ?", chave, id) == 0) {
             throw inexistente();
         }
     }
 
+    @Override
     public boolean existe(long id) {
         return banco.buscar("select 1 from produto where id = ?", r -> true, id).isPresent();
     }

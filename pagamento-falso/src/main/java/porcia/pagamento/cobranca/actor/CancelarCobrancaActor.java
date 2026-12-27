@@ -2,7 +2,7 @@ package porcia.pagamento.cobranca.actor;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.UUID;
-import porcia.pagamento.cobranca.dao.CobrancaDAO;
+import porcia.pagamento.cobranca.dao.ICobrancaDAO;
 import porcia.pagamento.cobranca.dominio.Cobranca;
 import porcia.pagamento.cobranca.dominio.Situacao;
 
@@ -10,9 +10,9 @@ import porcia.pagamento.cobranca.dominio.Situacao;
 @ApplicationScoped
 public class CancelarCobrancaActor {
 
-    private final CobrancaDAO cobrancas;
+    private final ICobrancaDAO cobrancas;
 
-    CancelarCobrancaActor(CobrancaDAO cobrancas) {
+    CancelarCobrancaActor(ICobrancaDAO cobrancas) {
         this.cobrancas = cobrancas;
     }
 

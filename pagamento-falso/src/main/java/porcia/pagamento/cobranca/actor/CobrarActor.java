@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import java.util.UUID;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import porcia.pagamento.cobranca.dao.CobrancaDAO;
+import porcia.pagamento.cobranca.dao.ICobrancaDAO;
 import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pagamento.cobranca.dominio.Cobranca;
 import porcia.pagamento.cobranca.dominio.Situacao;
@@ -14,11 +14,11 @@ import porcia.pagamento.cobranca.service.CobrancaService;
 @ApplicationScoped
 public class CobrarActor {
 
-    private final CobrancaDAO cobrancas;
+    private final ICobrancaDAO cobrancas;
     private final CobrancaService service;
     private final Duration atraso;
 
-    CobrarActor(CobrancaDAO cobrancas, CobrancaService service, @ConfigProperty(name = "porcia.pagamento.atraso", defaultValue = "3S") Duration atraso) {
+    CobrarActor(ICobrancaDAO cobrancas, CobrancaService service, @ConfigProperty(name = "porcia.pagamento.atraso", defaultValue = "3S") Duration atraso) {
         this.cobrancas = cobrancas;
         this.service = service;
         this.atraso = atraso;

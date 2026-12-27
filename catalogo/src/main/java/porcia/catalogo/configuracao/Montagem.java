@@ -42,7 +42,7 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    IArmazemDeFotos fotos(ConfiguracaoDasFotos c) {
+    IArmazemDeFotos fotos(IConfiguracaoDasFotos c) {
         return switch (c.origem()) {
             case "s3" -> new ArmazemDeFotosS3(
                     S3Client.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
@@ -57,7 +57,7 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    IPublicador publicador(ConfiguracaoDosEventos c, ObjectMapper json) {
+    IPublicador publicador(IConfiguracaoDosEventos c, ObjectMapper json) {
         return switch (c.destino()) {
             case "sqs" -> {
                 SqsClient sqs = SqsClient.builder().endpointOverride(endereco).region(regiao).credentialsProvider(credenciais)
