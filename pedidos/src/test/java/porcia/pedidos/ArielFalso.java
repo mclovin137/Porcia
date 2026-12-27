@@ -12,6 +12,8 @@ import java.util.Map;
 /** Exige o mesmo ritual de acesso do Ariel verdadeiro. O teste o controla por HTTP: {@code /_estado?fora=true} e {@code /_cotacoes}. */
 public class ArielFalso implements QuarkusTestResourceLifecycleManager {
 
+    /** Diferente do padrão, para provar que o caminho sai da configuração. */
+    private static final String API = "/outra/api/v9";
     private static final String LOGIN = "username=loja%40porcia.test&password=senha+%26+cia";
 
     private HttpServer servidor;
@@ -26,15 +28,15 @@ public class ArielFalso implements QuarkusTestResourceLifecycleManager {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        servidor.createContext("/api/csrf", t -> {
+        servidor.createContext(API + "/csrf", t -> {
             t.getResponseHeaders().add("Set-Cookie", "XSRF-TOKEN=" + (sessaoValida ? "depois" : "antes") + "; Path=/");
             responder(t, 204, "");
         });
-        servidor.createContext("/api/login", t -> {
+        servidor.createContext(API + "/login", t -> {
             sessaoValida = LOGIN.equals(corpo(t)) && "antes".equals(token(t));
             responder(t, sessaoValida ? 204 : 401, "");
         });
-        servidor.createContext("/api/cotacoes", this::cotar);
+        servidor.createContext(API + "/cotacoes", this::cotar);
         servidor.createContext("/_cotacoes", t -> responder(t, 200, Integer.toString(cotacoes)));
         servidor.createContext("/_estado", t -> {
             foraDoAr = "fora=true".equals(t.getRequestURI().getQuery());
@@ -43,8 +45,9 @@ public class ArielFalso implements QuarkusTestResourceLifecycleManager {
         });
         servidor.start();
         String url = "http://localhost:" + servidor.getAddress().getPort();
-        return Map.of("porcia.frete.onde", "ariel", "porcia.frete.ariel.url", url, "porcia.frete.ariel.usuario", "loja@porcia.test",
-                "porcia.frete.ariel.senha", "senha & cia", "porcia.fila.ativa", "true", "porcia.fila.por-segundo", "2");
+        return Map.of("porcia.frete.onde", "ariel", "porcia.frete.ariel.url", url, "porcia.frete.ariel.caminho", API,
+                "porcia.frete.ariel.usuario", "loja@porcia.test", "porcia.frete.ariel.senha", "senha & cia",
+                "porcia.fila.ativa", "true", "porcia.fila.por-segundo", "2");
     }
 
     private void cotar(HttpExchange t) throws IOException {

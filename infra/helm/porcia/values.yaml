@@ -20,7 +20,7 @@ pedidos:
   reserva: 10M
   # Etapa 7. Frete: desligado, tabela ou ariel (exige o segredo porcia-ariel, com usuario e senha).
   fila: {ativa: false, porSegundo: 50}
-  frete: {onde: desligado, ariel: {url: "", cidr: ""}}
+  frete: {onde: desligado, ariel: {url: "", caminho: /api/v1, cidr: ""}}
 pagamento:
   replicas: 1
   recursos: {requests: {cpu: 100m, memory: 192Mi}, limits: {memory: 384Mi}}

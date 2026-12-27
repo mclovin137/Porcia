@@ -18,6 +18,9 @@ public interface IConfiguracaoDoFrete {
     interface IAriel {
         URI url();
 
+        /** Onde começa a API do Ariel, com a versão. */
+        String caminho();
+
         Duration prazo();
 
         Optional<String> usuario();

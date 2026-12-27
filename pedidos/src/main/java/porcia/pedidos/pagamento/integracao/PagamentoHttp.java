@@ -33,12 +33,12 @@ public class PagamentoHttp implements IPagamento {
         Map<String, Object> corpo = new HashMap<>();
         corpo.put("valorCentavos", valorCentavos);
         corpo.put("cenario", cenario);
-        return enviar("/cobrancas/" + pedido, corpo);
+        return enviar("/api/v1/cobrancas/" + pedido, corpo);
     }
 
     @Override
     public Situacao cancelar(UUID pedido) {
-        return enviar("/cobrancas/" + pedido + "/cancelamento", Map.of());
+        return enviar("/api/v1/cobrancas/" + pedido + "/cancelamento", Map.of());
     }
 
     /** Qualquer coisa diferente de uma resposta clara vira {@link PagamentoSemResposta}. */

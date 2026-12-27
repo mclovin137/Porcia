@@ -15,11 +15,11 @@ import org.junit.jupiter.api.Test;
 class CobrancaTest {
 
     private static ValidatableResponse cobrar(UUID pedido, long valor, String cenario) {
-        return given().contentType("application/json").body(Map.of("valorCentavos", valor, "cenario", cenario)).post("/cobrancas/" + pedido).then();
+        return given().contentType("application/json").body(Map.of("valorCentavos", valor, "cenario", cenario)).post("/api/v1/cobrancas/" + pedido).then();
     }
 
     private static ValidatableResponse cancelar(UUID pedido) {
-        return given().post("/cobrancas/" + pedido + "/cancelamento").then();
+        return given().post("/api/v1/cobrancas/" + pedido + "/cancelamento").then();
     }
 
     @Test

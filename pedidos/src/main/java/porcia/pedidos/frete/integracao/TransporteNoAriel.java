@@ -27,6 +27,7 @@ public class TransporteNoAriel implements ITransporte {
     private final HttpClient cliente;
     private final ObjectMapper json;
     private final URI url;
+    private final String caminho;
     private final String origem;
     private final String usuario;
     private final String senha;
@@ -36,6 +37,7 @@ public class TransporteNoAriel implements ITransporte {
         this.cliente = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).cookieHandler(cookies).connectTimeout(c.ariel().prazo()).build();
         this.json = json;
         this.url = c.ariel().url();
+        this.caminho = c.ariel().caminho();
         this.origem = c.origem();
         this.usuario = c.ariel().usuario().orElseThrow(() -> new IllegalArgumentException("falta porcia.frete.ariel.usuario"));
         this.senha = c.ariel().senha().orElseThrow(() -> new IllegalArgumentException("falta porcia.frete.ariel.senha"));
@@ -48,10 +50,10 @@ public class TransporteNoAriel implements ITransporte {
         try {
             String corpo = json.writeValueAsString(Map.of("ufOrigem", origem, "ufDestino", uf, "pesoKg", carga.pesoKg(), "cubagemDm3", carga.cubagemDm3(),
                     "valorNotaCentavos", carga.valorCentavos()));
-            HttpResponse<String> r = enviar("/api/cotacoes", JSON, corpo);
+            HttpResponse<String> r = enviar("/cotacoes", JSON, corpo);
             if (r.statusCode() == 401 || r.statusCode() == 403) {
                 entrar();
-                r = enviar("/api/cotacoes", JSON, corpo);
+                r = enviar("/cotacoes", JSON, corpo);
             }
             JsonNode melhor = r.statusCode() == 201 ? json.readTree(r.body()).path("opcoes").path(0) : null;
             if (melhor == null || !melhor.path("totalCentavos").canConvertToLong()) {
@@ -68,7 +70,7 @@ public class TransporteNoAriel implements ITransporte {
 
     private void entrar() throws IOException, InterruptedException {
         lerToken();
-        HttpResponse<String> r = enviar("/api/login", "application/x-www-form-urlencoded", "username=" + codificar(usuario) + "&password=" + codificar(senha));
+        HttpResponse<String> r = enviar("/login", "application/x-www-form-urlencoded", "username=" + codificar(usuario) + "&password=" + codificar(senha));
         if (r.statusCode() != 204) {
             throw new IllegalStateException("o Ariel recusou o acesso (resposta " + r.statusCode() + ")");
         }
@@ -77,15 +79,19 @@ public class TransporteNoAriel implements ITransporte {
 
     /** O Ariel troca o token contra falsificação a cada acesso; esta leitura traz o atual no cookie. */
     private void lerToken() throws IOException, InterruptedException {
-        cliente.send(HttpRequest.newBuilder(url.resolve("/api/csrf")).timeout(prazo).build(), HttpResponse.BodyHandlers.discarding());
+        cliente.send(HttpRequest.newBuilder(destino("/csrf")).timeout(prazo).build(), HttpResponse.BodyHandlers.discarding());
     }
 
-    private HttpResponse<String> enviar(String caminho, String tipo, String corpo) throws IOException, InterruptedException {
+    private HttpResponse<String> enviar(String rota, String tipo, String corpo) throws IOException, InterruptedException {
         String token = cookies.getCookieStore().getCookies().stream().filter(c -> "XSRF-TOKEN".equals(c.getName())).map(HttpCookie::getValue)
                 .findFirst().orElse("");
-        HttpRequest pedido = HttpRequest.newBuilder(url.resolve(caminho)).timeout(prazo).header("Content-Type", tipo).header("X-XSRF-TOKEN", token)
+        HttpRequest pedido = HttpRequest.newBuilder(destino(rota)).timeout(prazo).header("Content-Type", tipo).header("X-XSRF-TOKEN", token)
                 .POST(HttpRequest.BodyPublishers.ofString(corpo)).build();
         return cliente.send(pedido, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private URI destino(String rota) {
+        return url.resolve(caminho + rota);
     }
 
     private static String codificar(String valor) {

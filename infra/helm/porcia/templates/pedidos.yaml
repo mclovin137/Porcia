@@ -11,6 +11,7 @@
 - {name: PORCIA_FRETE_ONDE, value: {{ .Values.pedidos.frete.onde }}}
 {{- if eq .Values.pedidos.frete.onde "ariel" }}
 - {name: PORCIA_FRETE_ARIEL_URL, value: {{ required "informe pedidos.frete.ariel.url" .Values.pedidos.frete.ariel.url }}}
+- {name: PORCIA_FRETE_ARIEL_CAMINHO, value: {{ .Values.pedidos.frete.ariel.caminho | quote }}}
 - name: PORCIA_FRETE_ARIEL_USUARIO
   {{ include "porcia.segredo" (list "porcia-ariel" "usuario") }}
 - name: PORCIA_FRETE_ARIEL_SENHA

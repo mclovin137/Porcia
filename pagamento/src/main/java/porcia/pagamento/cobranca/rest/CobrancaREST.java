@@ -12,7 +12,7 @@ import porcia.pagamento.cobranca.dto.PedidoDeCobrancaDTO;
 import porcia.pagamento.cobranca.dto.SituacaoDaCobrancaDTO;
 
 /** Só pedidos chama este serviço; a política de rede do cluster barra o resto. */
-@Path("/cobrancas/{pedido}")
+@Path("/api/v1/cobrancas/{pedido}")
 class CobrancaREST {
 
     private final CobrarActor cobrar;
