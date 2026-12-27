@@ -26,6 +26,7 @@ Mudança que toque uma dessas regras traz o teste que a prova.
 - **Contrato de back-end:** [padrao-backend.md](padrao-backend.md), regras BE-01 a BE-16. Vale sobre o playbook; desvio só com decisão aceita pelo dono antes do código ([decisão 0016](adr/README.md)).
 - **Fronteiras:** catálogo é dono do produto e do preço; pedidos é dono do estoque. Um serviço não lê o esquema do outro. As regras de import RA-001 (catálogo), RA-002 (pedidos), RA-003 (comum) e RA-004 a RA-014 (camadas) estão em `docs/arquitetura/restricoes.json`, e `scripts/ci/architecture-review.sh` confere o resto.
 - **Dados pessoais:** o e-mail fica só em `pedido`, e é apagado depois do prazo ([decisão 0014](adr/README.md)). Não entra em evento, log nem métrica. O banco guarda só o resumo do cookie da sessão. O endereço de rede não chega a `pedidos`: vem um HMAC, apagado na primeira limpeza depois de 24 horas (decisão 0015).
+- **Registro:** mudança de produto, foto, estoque ou estado de pedido grava uma linha em `registro`, na mesma transação. A tabela só aceita inclusão, dura um ano e não recebe dado pessoal ([decisão 0020](adr/README.md)).
 - **Local e público:** diferença de ambiente é escolha de implementação por configuração, em `Montagem.java`. O mesmo `scripts/contrato.py` roda nos dois.
 - **Branch e merge:** PR para `dev`; `main` só recebe versões. Merge, release e deploy dependem de autorização do dono.
 - **Idioma:** pt-BR em código de domínio, documentação e commits.

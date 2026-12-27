@@ -18,7 +18,10 @@ public class ConsultarDisponibilidadeActor {
         this.estoque = estoque;
     }
 
-    /** Um segundo de cache: a página consulta muito e a palavra final é sempre a da reserva. */
+    /**
+     * Cache {@code disponibilidade}: a chave é a lista de ids em ordem e ele vence em um segundo. Nada o esvazia antes, porque a página consulta muito
+     * e a palavra final é sempre a da reserva, que lê o banco.
+     */
     @CacheResult(cacheName = "disponibilidade")
     public DisponibilidadeDTO executar(List<Long> produtosEmOrdem) {
         return new DisponibilidadeDTO(estoque.disponiveis(produtosEmOrdem).entrySet().stream()

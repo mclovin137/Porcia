@@ -137,3 +137,13 @@ O registro dura 30 dias. A fila de descarte guarda mensagens por 14, então nada
 **Status: proposta.** Estoque, pedido, cobrança, outbox e inbox precisam mudar juntos ou não mudar, e preferem recusar a errar (CP). Por isso ficam no PostgreSQL, com transação e restrição no próprio banco. O carrinho é lido por uma chave só, vence sozinho e não decide nada: serve um banco de chave e valor, o DynamoDB, com leitura consistente para a pessoa ver o que acabou de mudar. Na loja pública ele vai para o PostgreSQL só para não depender de mais um serviço pago.
 
 A tabela por fluxo está em [arquitetura](../arquitetura/README.md).
+
+## 0020. Registro das mudanças de estado
+
+**Status: proposta.** O pedido guardava só o estado atual, e não havia como saber quem mudou um preço ou um estoque. Cada serviço ganha a tabela `registro`: quem, ação, alvo, resultado, quando e correlação. A linha entra na transação da mudança, então não existe mudança sem registro nem o contrário. Um gatilho recusa alteração.
+
+A correlação é o id do pedido numa compra, e é o mesmo no pagamento e no aviso. Na mudança de produto é o id do evento, que também está na outbox e na inbox. Foto e estoque não passam por outro serviço e recebem um id novo.
+
+`quem` é o papel, não a pessoa: a loja não tem cadastro e a administração usa um token só. As linhas duram um ano.
+
+**Limite:** quem tem a senha do banco pode apagar linhas. **Custo:** duas ou três escritas a mais por compra.

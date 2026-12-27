@@ -56,9 +56,9 @@ public class PedidoDAO implements IPedidoDAO {
     }
 
     @Override
-    public void analisar(UUID id) {
-        banco.executar("update pedido set estado = 'EM_ANALISE', alterado_em = now(), proxima_consulta = now() + interval '5 seconds' "
-                + "where id = ? and estado = 'RESERVADO'", id);
+    public boolean analisar(UUID id) {
+        return banco.executar("update pedido set estado = 'EM_ANALISE', alterado_em = now(), proxima_consulta = now() + interval '5 seconds' "
+                + "where id = ? and estado = 'RESERVADO'", id) == 1;
     }
 
     @Override

@@ -13,7 +13,12 @@ import porcia.catalogo.produto.dto.PaginaVitrineDTO;
 import porcia.catalogo.produto.helper.TextoHelper;
 import porcia.catalogo.produto.service.VitrineService;
 
-/** Páginas da loja prontas para enviar, com o endereço das fotos já assinado. */
+/**
+ * Páginas da loja prontas para enviar, com o endereço das fotos já assinado.
+ *
+ * <p>Cache {@code vitrine}: o dono é esta classe; a chave é o termo normalizado e a página; vence em {@code porcia.vitrine.cache}; criar, alterar ou
+ * trocar a foto de um produto o esvazia depois do commit. O preço mostrado aqui não decide nada: o checkout confere o total.
+ */
 @ApplicationScoped
 public class ListarVitrineActor {
 

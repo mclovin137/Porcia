@@ -7,6 +7,9 @@ import java.util.UUID;
 import porcia.comum.evento.builder.EventoBuilder;
 import porcia.comum.evento.dao.IOutboxDAO;
 import porcia.comum.evento.dto.PedidoConfirmado;
+import porcia.comum.registro.dao.IRegistroDAO;
+import porcia.comum.registro.dominio.Autor;
+import porcia.comum.registro.dominio.Registro;
 import porcia.pagamento.cobranca.dominio.Situacao;
 import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.pedido.dao.IPedidoDAO;
@@ -20,14 +23,17 @@ public class ConcluirPedidoActor {
     private final IPedidoDAO pedidos;
     private final IEstoqueDAO estoque;
     private final IOutboxDAO outbox;
+    private final IRegistroDAO registros;
     private final EventoBuilder eventos;
     private final PedidoService service;
     private final MeterRegistry metricas;
 
-    ConcluirPedidoActor(IPedidoDAO pedidos, IEstoqueDAO estoque, IOutboxDAO outbox, EventoBuilder eventos, PedidoService service, MeterRegistry metricas) {
+    ConcluirPedidoActor(IPedidoDAO pedidos, IEstoqueDAO estoque, IOutboxDAO outbox, IRegistroDAO registros, EventoBuilder eventos,
+                        PedidoService service, MeterRegistry metricas) {
         this.pedidos = pedidos;
         this.estoque = estoque;
         this.outbox = outbox;
+        this.registros = registros;
         this.eventos = eventos;
         this.service = service;
         this.metricas = metricas;
@@ -51,6 +57,7 @@ public class ConcluirPedidoActor {
         } else {
             estoque.devolver(id);
         }
+        registros.incluir(new Registro(Autor.PAGAMENTO, "PEDIDO_MUDOU", "pedido " + id, para.name(), id));
         return true;
     }
 }

@@ -25,7 +25,8 @@ public interface IPedidoDAO {
     /** Só muda se o estado ainda for um dos esperados. Entre uma confirmação e uma expiração simultâneas, uma das duas recebe falso. */
     boolean mudar(UUID id, EstadoDoPedido para, EstadoDoPedido... de);
 
-    void analisar(UUID id);
+    /** Falso se o pedido já saiu de reservado. */
+    boolean analisar(UUID id);
 
     /** Reserva o lote por 30 segundos para quem chamou. Outra réplica pula as mesmas linhas; se esta cair, a consulta seguinte as encontra de novo. */
     List<PedidoEmAberto> assumirEmAberto(int limite);

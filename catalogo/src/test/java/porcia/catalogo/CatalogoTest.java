@@ -154,6 +154,16 @@ class CatalogoTest {
         assertEquals(0, publicarPendentes.executar(recebidos::addAll), "evento entregue não sai de novo");
     }
 
+    /** A correlação é o id do evento: com ela, o registro do catálogo leva à inbox de pedidos. */
+    @Test
+    void mudancaDeProdutoFicaRegistradaComOIdDoEvento() {
+        int id = cadastrar("Canela", 600);
+        admin().contentType("image/png").body(PNG).put("/api/v1/admin/produtos/" + id + "/foto").then().statusCode(204);
+        assertEquals(List.of("PRODUTO_CRIADO", "FOTO_TROCADA"),
+                banco.listar("select acao from registro where alvo = ? order by id", r -> r.getString(1), "produto " + id));
+        assertTrue(banco.buscar("select 1 from registro join outbox on outbox.id = correlacao where alvo = ?", r -> true, "produto " + id).isPresent());
+    }
+
     @Test
     void eventoContinuaPendenteQuandoODestinoFalha() {
         cadastrar("Aveia", 700);
