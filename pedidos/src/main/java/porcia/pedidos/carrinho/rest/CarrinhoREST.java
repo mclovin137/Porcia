@@ -15,7 +15,7 @@ import porcia.pedidos.carrinho.dto.QuantidadeDTO;
 import porcia.pedidos.comum.sessao.ComSessao;
 import porcia.pedidos.comum.sessao.Sessao;
 
-@Path("/api/carrinho")
+@Path("/api/v1/carrinho")
 @ComSessao
 class CarrinhoREST {
 

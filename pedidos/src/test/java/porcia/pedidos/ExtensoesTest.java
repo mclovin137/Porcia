@@ -121,9 +121,9 @@ class ExtensoesTest {
     void destinoEhExigidoEConferido() {
         String sessao = Loja.sessaoCom(carrinhos, Loja.CAFE, 1, Loja.PRECO_CAFE);
         assertEquals("FALTA_DESTINO", assertThrows(ErroNegocio.class, () -> comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para(null, 2000))).codigo());
-        given().queryParam("uf", "XX").get("/api/frete").then().statusCode(400);
-        given().queryParam("uf", "MG").get("/api/frete").then().statusCode(422).body("codigo", equalTo("CARRINHO_VAZIO"));
-        given().get("/api/carrinho").then().body("pedeFrete", equalTo(true));
+        given().queryParam("uf", "XX").get("/api/v1/frete").then().statusCode(400);
+        given().queryParam("uf", "MG").get("/api/v1/frete").then().statusCode(422).body("codigo", equalTo("CARRINHO_VAZIO"));
+        given().get("/api/v1/carrinho").then().body("pedeFrete", equalTo(true));
     }
 
     @Test
@@ -172,7 +172,7 @@ class ExtensoesTest {
         Sessao outra = new Sessao();
         outra.definir(cookie);
         carrinhos.gravar(outra.id(), new ItemCarrinho(Loja.CAFE, 1, Loja.PRECO_CAFE));
-        given().header("Cookie", PortaDaSessao.COOKIE + "=" + cookie).post("/api/fila").then().statusCode(200).body("liberado", equalTo(false))
+        given().header("Cookie", PortaDaSessao.COOKIE + "=" + cookie).post("/api/v1/fila").then().statusCode(200).body("liberado", equalTo(false))
                 .body("posicao", equalTo(2));
     }
 
@@ -205,7 +205,7 @@ class ExtensoesTest {
 
     @Test
     void semCarrinhoNaoEntraNaFila() {
-        given().post("/api/fila").then().statusCode(422);
+        given().post("/api/v1/fila").then().statusCode(422);
         assertEquals(0, banco.buscar("select count(*) from fila", r -> r.getInt(1)).orElseThrow());
     }
 }

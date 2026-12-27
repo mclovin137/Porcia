@@ -37,7 +37,7 @@ ABRIDOR = urllib.request.build_opener(SemRedirect)
 def chamar(base, metodo, caminho, corpo=None, tipo="application/json"):
     dados = json.dumps(corpo).encode() if tipo == "application/json" and corpo is not None else corpo
     cabecalhos = {"Authorization": "Bearer " + os.environ["PORCIA_ADMIN_TOKEN"], "Content-Type": tipo}
-    if caminho.startswith("/api/carrinho") and os.environ.get("PORCIA_BORDA_SEGREDO"):
+    if caminho.startswith("/api/v1/carrinho") and os.environ.get("PORCIA_BORDA_SEGREDO"):
         cabecalhos["X-Porcia-Borda"] = "Bearer " + os.environ["PORCIA_BORDA_SEGREDO"]
     pedido = urllib.request.Request(base + caminho, data=dados, method=metodo, headers=cabecalhos)
     with ABRIDOR.open(pedido, timeout=90) as r:
@@ -48,7 +48,7 @@ def chamar(base, metodo, caminho, corpo=None, tipo="application/json"):
 def existentes(base):
     achados, pagina = {}, 0
     while True:
-        r = chamar(base, "GET", f"/api/produtos?pagina={pagina}")
+        r = chamar(base, "GET", f"/api/v1/produtos?pagina={pagina}")
         achados.update({p["nome"]: p["id"] for p in r["itens"]})
         if not r["temMais"]:
             return achados
@@ -62,11 +62,11 @@ def semear(base, pedidos, estoque):
         cadastro = {k: p[k] for k in ("nome", "descricao", "precoCentavos", "pesoGramas", "volumeCm3")}
         codigo = atuais.get(p["nome"])
         if codigo:
-            chamar(base, "PUT", f"/api/admin/produtos/{codigo}", cadastro)
+            chamar(base, "PUT", f"/api/v1/admin/produtos/{codigo}", cadastro)
         else:
-            codigo = chamar(base, "POST", "/api/admin/produtos", cadastro)["id"]
-        chamar(base, "PUT", f"/api/admin/produtos/{codigo}/foto", (RAIZ / "loja" / "fotos" / f"{p['foto']}.webp").read_bytes(), "image/webp")
-        chamar(pedidos, "PUT", f"/api/admin/estoque/{codigo}", {"inicial": p["estoque"] if estoque is None else estoque})
+            codigo = chamar(base, "POST", "/api/v1/admin/produtos", cadastro)["id"]
+        chamar(base, "PUT", f"/api/v1/admin/produtos/{codigo}/foto", (RAIZ / "loja" / "fotos" / f"{p['foto']}.webp").read_bytes(), "image/webp")
+        chamar(pedidos, "PUT", f"/api/v1/admin/estoque/{codigo}", {"inicial": p["estoque"] if estoque is None else estoque})
         print(f"{codigo:>4}  {p['nome']}")
         cadastrados.append(codigo)
     for codigo in cadastrados:
@@ -78,7 +78,7 @@ def esperar_copia(pedidos, codigo):
     limite = time.monotonic() + 90
     while True:
         try:
-            chamar(pedidos, "PUT", f"/api/carrinho/itens/{codigo}", {"quantidade": 1})
+            chamar(pedidos, "PUT", f"/api/v1/carrinho/itens/{codigo}", {"quantidade": 1})
             return
         except urllib.error.HTTPError as e:
             if e.code != 404:

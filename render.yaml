@@ -7,7 +7,7 @@ services:
     image: {url: ghcr.io/mclovin137/porcia/catalogo:main}
     plan: free
     region: virginia
-    healthCheckPath: /api/produtos
+    healthCheckPath: /api/v1/produtos
     envVars:
       - {key: PORT, value: "8081"}
       - {key: PORCIA_BANCO_URL, sync: false}
@@ -26,7 +26,7 @@ services:
     image: {url: ghcr.io/mclovin137/porcia/pedidos:main}
     plan: free
     region: virginia
-    healthCheckPath: /api/disponibilidade?produto=1
+    healthCheckPath: /api/v1/disponibilidade?produto=1
     envVars:
       - {key: PORT, value: "8082"}
       - {key: PORCIA_BANCO_URL, sync: false}

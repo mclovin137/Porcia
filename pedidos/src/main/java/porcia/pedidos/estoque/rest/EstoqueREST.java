@@ -18,7 +18,7 @@ import porcia.pedidos.estoque.dto.ConferenciaDTO;
 import porcia.pedidos.estoque.dto.EstoqueInicialDTO;
 import porcia.pedidos.estoque.dto.SaldoDoEstoqueDTO;
 
-@Path("/api")
+@Path("/api/v1")
 class EstoqueREST {
 
     private final ConsultarDisponibilidadeActor consultar;

@@ -17,7 +17,7 @@ import porcia.pedidos.pedido.dto.PedidoDTO;
 import porcia.pedidos.comum.sessao.ComSessao;
 import porcia.pedidos.comum.sessao.Sessao;
 
-@Path("/api/pedidos")
+@Path("/api/v1/pedidos")
 @ComSessao
 class PedidoREST {
 

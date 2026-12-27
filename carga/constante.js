@@ -14,9 +14,9 @@ export const options = {
 
 export function setup() {
   const contas = {};
-  administrar('GET', '/api/admin/conferencia').produtos.forEach((p) => { contas[p.produtoId] = p.reservado + p.vendido; });
+  administrar('GET', '/api/v1/admin/conferencia').produtos.forEach((p) => { contas[p.produtoId] = p.reservado + p.vendido; });
   const lista = produtos().map((p) => p.id);
-  lista.forEach((id) => administrar('PUT', `/api/admin/estoque/${id}`, { inicial: (contas[id] || 0) + 100000 }));
+  lista.forEach((id) => administrar('PUT', `/api/v1/admin/estoque/${id}`, { inicial: (contas[id] || 0) + 100000 }));
   return lista;
 }
 
@@ -27,5 +27,5 @@ export function comprador(lista) {
 }
 
 export function teardown() {
-  if (!administrar('GET', '/api/admin/conferencia').certo) throw new Error('a conta do estoque não fecha');
+  if (!administrar('GET', '/api/v1/admin/conferencia').certo) throw new Error('a conta do estoque não fecha');
 }

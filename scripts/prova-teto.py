@@ -38,7 +38,7 @@ def esvaziar(base, produto, enderecos):
 
 base = sys.argv[1].rstrip("/")
 v = Visitante(base)
-faixas = v.chamar("GET", "/api/disponibilidade?" + "&".join(f"produto={p['id']}" for p in v.chamar("GET", "/api/produtos")[1]["itens"]))[1]
+faixas = v.chamar("GET", "/api/v1/disponibilidade?" + "&".join(f"produto={p['id']}" for p in v.chamar("GET", "/api/v1/produtos")[1]["itens"]))[1]
 produto = next(int(k) for k, faixa in faixas.items() if faixa == "DISPONIVEL")
 
 levadas, recusa = esvaziar(base, produto, [None] * 3)

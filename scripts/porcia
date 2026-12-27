@@ -119,7 +119,7 @@ case "${1:-}" in
   painel) helm upgrade --install painel infra/helm/painel -n porcia-painel --create-namespace --wait --timeout 6m > /dev/null && echo "Painel: http://painel.localhost:8080" ;;
   argo) exigir kubectl curl; argo "${2:-}" ;;
   conferir)
-    curl -fsS -H "Authorization: Bearer $(segredo "$LOJA" porcia-administracao token)" http://porcia.localhost:8080/api/admin/conferencia | python3 -c '
+    curl -fsS -H "Authorization: Bearer $(segredo "$LOJA" porcia-administracao token)" http://porcia.localhost:8080/api/v1/admin/conferencia | python3 -c '
 import json, sys
 r = json.load(sys.stdin)
 for p in r["produtos"]:

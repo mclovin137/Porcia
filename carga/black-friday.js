@@ -34,8 +34,8 @@ export const options = {
 export function setup() {
   const lista = produtos().map((p) => p.id);
   const contas = {};
-  administrar('GET', '/api/admin/conferencia').produtos.forEach((p) => { contas[p.produtoId] = p.reservado + p.vendido; });
-  lista.forEach((id, i) => administrar('PUT', `/api/admin/estoque/${id}`, { inicial: (contas[id] || 0) + (i === 0 ? DISPUTADO : 200000) }));
+  administrar('GET', '/api/v1/admin/conferencia').produtos.forEach((p) => { contas[p.produtoId] = p.reservado + p.vendido; });
+  lista.forEach((id, i) => administrar('PUT', `/api/v1/admin/estoque/${id}`, { inicial: (contas[id] || 0) + (i === 0 ? DISPUTADO : 200000) }));
   return { disputado: lista[0], fartos: lista.slice(1), antes: contas[lista[0]] || 0 };
 }
 
@@ -54,7 +54,7 @@ export function comprador({ disputado, fartos }) {
 export function teardown({ disputado, antes }) {
   let conta;
   for (let i = 0; i < 30; i++) {
-    conta = administrar('GET', '/api/admin/conferencia');
+    conta = administrar('GET', '/api/v1/admin/conferencia');
     if (conta.produtos.every((p) => p.reservado === 0)) break;
     sleep(2);
   }

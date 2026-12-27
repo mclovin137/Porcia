@@ -22,3 +22,10 @@ A partir daí, cada commit na `main` publica e roda o contrato na URL pública.
 - Os serviços dormem após 15 minutos sem uso. A página avisa e espera sozinha.
 - O Render soma 750 horas por mês entre os serviços da conta. Dormindo, não gasta.
 - `/interno/eventos` e a administração ficam acessíveis no endereço do Render, protegidos por token. O Worker não os repassa.
+
+## Ao publicar a versão que leva as rotas para `/api/v1`
+
+- A página, o Worker e os dois serviços mudam juntos. Entre o primeiro e o último, a loja pública responde 404 ou 503 por alguns minutos.
+- O `healthCheckPath` do `render.yaml` também muda. Sincronize o Blueprint junto com a imagem nova: a antiga não responde em `/api/v1`.
+- No cluster, aplique com `helm upgrade`. O Ingress muda na hora e as réplicas antigas ainda respondem no caminho velho, então esta versão não passa pela prova "publicação sem erro HTTP".
+- `PORCIA_EVENTOS_URL` não muda.

@@ -2,8 +2,8 @@
  * Loja pública na Cloudflare: serve a página e as fotos, e repassa /api para os serviços no Render, na mesma origem da página (o cookie da sessão
  * continua sendo da própria loja). A administração e as rotas internas não passam por aqui.
  */
-const DO_CATALOGO = /^\/api\/produtos(\/\d+)?$/;
-const DE_PEDIDOS = /^\/api\/(carrinho(\/itens\/\d+)?|pedidos(\/[0-9a-f-]{36})?|disponibilidade|frete|fila)$/;
+const DO_CATALOGO = /^\/api\/v1\/produtos(\/\d+)?$/;
+const DE_PEDIDOS = /^\/api\/v1\/(carrinho(\/itens\/\d+)?|pedidos(\/[0-9a-f-]{36})?|disponibilidade|frete|fila)$/;
 const METODOS = new Set(['GET', 'POST', 'PUT', 'DELETE']);
 const REPASSAR = ['accept', 'content-type', 'cookie', 'idempotency-key'];
 const DEVOLVER = ['content-type', 'set-cookie', 'cache-control', 'retry-after'];
@@ -55,7 +55,7 @@ export async function marcaDoVisitante(quem, segredo) {
 
 /** Por endereço, em cada ponto da Cloudflare. A contagem é aproximada: freia quem esvazia a loja, não substitui a fila. */
 async function dentroDoLimite(caminho, pedido, env) {
-  const uso = caminho === '/api/pedidos'
+  const uso = caminho === '/api/v1/pedidos'
     ? env.LIMITE_DE_COMPRAS.limit({ key: vizinhancaDe(pedido) })
     : env.LIMITE_DE_ESCRITAS.limit({ key: rede(enderecoDe(pedido)) });
   return (await uso).success;
@@ -73,7 +73,7 @@ export default {
     const vindoDe = pedido.headers.get('origin');
     if (pedido.method !== 'GET' && vindoDe !== null && vindoDe !== url.origin) return recusar(403, 'OUTRA_ORIGEM', 'Pedido de outra página recusado');
 
-    const compra = pedido.method === 'POST' && url.pathname === '/api/pedidos';
+    const compra = pedido.method === 'POST' && url.pathname === '/api/v1/pedidos';
     if (compra && (!env.SEGREDO_DO_VISITANTE || env.SEGREDO_DO_VISITANTE === env.SEGREDO_DA_BORDA)) return recusar(500, 'CONFIGURACAO', 'A loja está sem uma configuração e não pode vender agora.');
     if (pedido.method !== 'GET' && !(await dentroDoLimite(url.pathname, pedido, env))) {
       return recusar(429, 'MUITAS_CHAMADAS', 'Muitas tentativas em pouco tempo. Espere um minuto e tente de novo.');

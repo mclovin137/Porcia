@@ -192,11 +192,11 @@ class TetoTest {
     }
 
     private io.restassured.response.ValidatableResponse pedir(VisitanteDTO marca, int quantidade) {
-        String cookie = given().contentType("application/json").body(Map.of("quantidade", quantidade)).put("/api/carrinho/itens/" + Loja.CAFE)
+        String cookie = given().contentType("application/json").body(Map.of("quantidade", quantidade)).put("/api/v1/carrinho/itens/" + Loja.CAFE)
                 .then().statusCode(200).extract().cookie("porcia_sessao");
         var pedido = given().contentType("application/json").cookie("porcia_sessao", cookie).header("Idempotency-Key", UUID.randomUUID().toString());
         return (marca == null ? pedido : pedido.header("X-Porcia-Visitante", marca.marca()).header("X-Porcia-Vizinhanca", marca.vizinhanca()))
-                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", quantidade * Loja.PRECO_CAFE)).post("/api/pedidos").then();
+                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", quantidade * Loja.PRECO_CAFE)).post("/api/v1/pedidos").then();
     }
 
     private int disponivel() {

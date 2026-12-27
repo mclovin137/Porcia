@@ -179,7 +179,7 @@ class CaixaTest {
         s.definir(cookie);
         carrinhos.gravar(s.id(), new ItemCarrinho(Loja.CAFE, 1, Loja.PRECO_CAFE));
         String id = given().header("Cookie", PortaDaSessao.COOKIE + "=" + cookie).header("Idempotency-Key", "chave-1234").contentType("application/json")
-                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", Loja.PRECO_CAFE, "cenario", "DEMORAR")).post("/api/pedidos").then()
+                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", Loja.PRECO_CAFE, "cenario", "DEMORAR")).post("/api/v1/pedidos").then()
                 .statusCode(201).time(lessThan(2000L)).body("estado", equalTo("EM_ANALISE")).extract().path("id");
         sessao = s.id();
         assertEquals(0, conciliar.executar(), "ainda não é hora de perguntar de novo");

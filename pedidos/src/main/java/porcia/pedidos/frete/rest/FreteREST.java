@@ -11,7 +11,7 @@ import porcia.pedidos.frete.dto.FreteDTO;
 import porcia.pedidos.comum.sessao.ComSessao;
 import porcia.pedidos.comum.sessao.Sessao;
 
-@Path("/api/frete")
+@Path("/api/v1/frete")
 @ComSessao
 class FreteREST {
 

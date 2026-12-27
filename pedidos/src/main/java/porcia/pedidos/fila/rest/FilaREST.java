@@ -7,7 +7,7 @@ import porcia.pedidos.fila.dto.LugarDTO;
 import porcia.pedidos.comum.sessao.ComSessao;
 import porcia.pedidos.comum.sessao.Sessao;
 
-@Path("/api/fila")
+@Path("/api/v1/fila")
 @ComSessao
 class FilaREST {
 

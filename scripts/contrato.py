@@ -45,10 +45,10 @@ class Visitante:
         raise SystemExit("a loja não respondeu em dois minutos")
 
     def colocar(self, produto, quantidade=1):
-        return self.chamar("PUT", f"/api/carrinho/itens/{produto}", {"quantidade": quantidade})
+        return self.chamar("PUT", f"/api/v1/carrinho/itens/{produto}", {"quantidade": quantidade})
 
     def comprar(self, total, chave=None, cenario="APROVAR", email="contrato@exemplo.test"):
-        return self.chamar("POST", "/api/pedidos", {"email": email, "totalCentavos": total, "cenario": cenario}, chave or uuid.uuid4().hex)
+        return self.chamar("POST", "/api/v1/pedidos", {"email": email, "totalCentavos": total, "cenario": cenario}, chave or uuid.uuid4().hex)
 
 
 def exigir(condicao, oque):
@@ -60,20 +60,20 @@ def exigir(condicao, oque):
 def esperar(visitante, pedido, condicao, segundos):
     limite = time.monotonic() + segundos
     while time.monotonic() < limite:
-        p = visitante.chamar("GET", f"/api/pedidos/{pedido}")[1]
+        p = visitante.chamar("GET", f"/api/v1/pedidos/{pedido}")[1]
         if condicao(p):
             return p
         time.sleep(1)
-    return visitante.chamar("GET", f"/api/pedidos/{pedido}")[1]
+    return visitante.chamar("GET", f"/api/v1/pedidos/{pedido}")[1]
 
 
 def vitrine(base):
     v = Visitante(base)
-    itens = v.chamar("GET", "/api/produtos?busca=acucar")[1]["itens"]
+    itens = v.chamar("GET", "/api/v1/produtos?busca=acucar")[1]["itens"]
     exigir(any("Açúcar" in p["nome"] for p in itens), "'acucar' encontra 'Açúcar'")
-    exigir(v.chamar("GET", "/api/produtos/999999")[0] == 404, "produto inexistente é 404")
-    produtos = v.chamar("GET", "/api/produtos")[1]["itens"]
-    faixas = v.chamar("GET", "/api/disponibilidade?" + "&".join(f"produto={p['id']}" for p in produtos))[1]
+    exigir(v.chamar("GET", "/api/v1/produtos/999999")[0] == 404, "produto inexistente é 404")
+    produtos = v.chamar("GET", "/api/v1/produtos")[1]["itens"]
+    faixas = v.chamar("GET", "/api/v1/disponibilidade?" + "&".join(f"produto={p['id']}" for p in produtos))[1]
     foto = next(p["foto"] for p in produtos if p["foto"])
     # Endereço assinado só vale para GET; por isso não se usa HEAD.
     with urllib.request.urlopen(foto if foto.startswith("http") else base + foto, timeout=60) as r:
@@ -85,7 +85,7 @@ def compra(base, produto):
     ana, bia = Visitante(base), Visitante(base)
     total = ana.colocar(produto["id"], 2)[1]["totalCentavos"]
     exigir(total == 2 * produto["precoCentavos"], "o carrinho soma o preço da vitrine")
-    exigir(bia.chamar("GET", "/api/carrinho")[1]["itens"] == [], "uma sessão não vê o carrinho da outra")
+    exigir(bia.chamar("GET", "/api/v1/carrinho")[1]["itens"] == [], "uma sessão não vê o carrinho da outra")
     status, corpo = ana.comprar(total - 1)
     exigir(status == 409 and corpo["codigo"] == "TOTAL_MUDOU" and corpo["detalhe"]["totalCentavos"] == total, "não cobra um total que a pessoa não viu")
     chave = uuid.uuid4().hex
@@ -94,10 +94,10 @@ def compra(base, produto):
     status, repetido = ana.comprar(total, chave)
     exigir(status == 200 and repetido["id"] == pedido["id"], "repetir com a mesma chave devolve o mesmo pedido")
     exigir(ana.comprar(total, chave, email="outro@exemplo.test")[1]["codigo"] == "CHAVE_REUTILIZADA", "a mesma chave com outro conteúdo é recusada")
-    exigir(bia.chamar("GET", f"/api/pedidos/{pedido['id']}")[0] == 404, "o pedido de uma sessão não existe para a outra")
+    exigir(bia.chamar("GET", f"/api/v1/pedidos/{pedido['id']}")[0] == 404, "o pedido de uma sessão não existe para a outra")
     pronto = esperar(ana, pedido["id"], lambda p: p["estado"] == "CONFIRMADO" and p["avisadoEm"], 60)
     exigir(pronto["estado"] == "CONFIRMADO" and pronto["avisadoEm"], "o pedido é confirmado e avisado")
-    exigir(ana.chamar("GET", "/api/carrinho")[1]["itens"] == [], "o carrinho fica vazio depois da compra")
+    exigir(ana.chamar("GET", "/api/v1/carrinho")[1]["itens"] == [], "o carrinho fica vazio depois da compra")
 
 
 def pagamento(base, produto):
@@ -114,9 +114,9 @@ def pagamento(base, produto):
 def recusas(base, esgotados):
     v = Visitante(base)
     exigir(v.comprar(100)[1]["codigo"] == "CARRINHO_VAZIO", "carrinho vazio não vira pedido")
-    exigir(v.chamar("POST", "/api/pedidos", {"email": "a@b.co", "totalCentavos": 1})[0] == 400, "compra sem chave é recusada")
-    exigir(v.chamar("PUT", "/api/carrinho/itens/1", {"quantidade": 99})[0] == 400, "quantidade absurda é recusada")
-    exigir(v.chamar("GET", "/api/admin/conferencia")[0] in (401, 404), "administração fechada para visitante")
+    exigir(v.chamar("POST", "/api/v1/pedidos", {"email": "a@b.co", "totalCentavos": 1})[0] == 400, "compra sem chave é recusada")
+    exigir(v.chamar("PUT", "/api/v1/carrinho/itens/1", {"quantidade": 99})[0] == 400, "quantidade absurda é recusada")
+    exigir(v.chamar("GET", "/api/v1/admin/conferencia")[0] in (401, 404), "administração fechada para visitante")
     exigir(v.chamar("POST", "/interno/eventos", [])[0] in (401, 404, 405), "rota interna fechada para visitante")
     if esgotados:
         total = v.colocar(esgotados[0]["id"])[1]["totalCentavos"]

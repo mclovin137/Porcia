@@ -104,7 +104,7 @@ class CheckoutTest {
         }
         Map<String, Object> corpo = Map.of("email", "ana@exemplo.test", "totalCentavos", Loja.PRECO_CAFE + Loja.PRECO_MEL);
         List<Future<Integer>> respostas = juntos(500, i -> () -> given().header("Cookie", PortaDaSessao.COOKIE + "=" + sessoes.get(i))
-                .header("Idempotency-Key", CHAVE).contentType("application/json").body(corpo).post("/api/pedidos").statusCode());
+                .header("Idempotency-Key", CHAVE).contentType("application/json").body(corpo).post("/api/v1/pedidos").statusCode());
 
         int criados = 0;
         int esgotados = 0;
@@ -213,29 +213,29 @@ class CheckoutTest {
     void apiMostraFaixaEProtegeAConferencia() {
         estoque.definirInicial(Loja.CAFE, 3);
         estoque.definirInicial(Loja.MEL, 0);
-        given().queryParam("produto", Loja.CAFE, Loja.MEL, 999).get("/api/disponibilidade").then().statusCode(200)
+        given().queryParam("produto", Loja.CAFE, Loja.MEL, 999).get("/api/v1/disponibilidade").then().statusCode(200)
                 .body("'101'", equalTo("ULTIMAS_UNIDADES")).body("'102'", equalTo("ESGOTADO")).body("size()", equalTo(2));
-        given().get("/api/disponibilidade").then().statusCode(400);
-        given().get("/api/admin/conferencia").then().statusCode(401);
-        given().header("Authorization", "Bearer token-de-teste-da-administracao").get("/api/admin/conferencia").then().statusCode(200)
+        given().get("/api/v1/disponibilidade").then().statusCode(400);
+        given().get("/api/v1/admin/conferencia").then().statusCode(401);
+        given().header("Authorization", "Bearer token-de-teste-da-administracao").get("/api/v1/admin/conferencia").then().statusCode(200)
                 .body("certo", equalTo(true));
         given().header("Authorization", "Bearer token-de-teste-da-administracao").contentType("application/json").body(Map.of("inicial", 7))
-                .put("/api/admin/estoque/101").then().statusCode(200).body("disponivel", equalTo(7));
+                .put("/api/v1/admin/estoque/101").then().statusCode(200).body("disponivel", equalTo(7));
     }
 
     @Test
     void apiRecusaChaveEEmailInvalidos() {
-        given().contentType("application/json").body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1)).post("/api/pedidos").then().statusCode(400);
-        given().header("Idempotency-Key", CHAVE).contentType("application/json").body(Map.of("email", "sem-arroba", "totalCentavos", 1)).post("/api/pedidos")
+        given().contentType("application/json").body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1)).post("/api/v1/pedidos").then().statusCode(400);
+        given().header("Idempotency-Key", CHAVE).contentType("application/json").body(Map.of("email", "sem-arroba", "totalCentavos", 1)).post("/api/v1/pedidos")
                 .then().statusCode(400).body("codigo", equalTo("ENTRADA_INVALIDA")).body("detalhe.email", notNullValue());
         given().header("Idempotency-Key", CHAVE).contentType("application/json")
-                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1, "estado", "CONFIRMADO")).post("/api/pedidos")
+                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1, "estado", "CONFIRMADO")).post("/api/v1/pedidos")
                 .then().statusCode(400).body("detalhe.estado", equalTo("não aceito"));
         given().header("Idempotency-Key", CHAVE).contentType("application/json")
-                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1, "cenario", "OUTRO")).post("/api/pedidos")
+                .body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1, "cenario", "OUTRO")).post("/api/v1/pedidos")
                 .then().statusCode(400).body("detalhe.cenario", equalTo("não aceito"));
         given().header("Idempotency-Key", CHAVE).contentType("application/json").body(Map.of("email", "ana@exemplo.test", "totalCentavos", 1))
-                .post("/api/pedidos").then().statusCode(422).body("codigo", equalTo("CARRINHO_VAZIO"));
-        given().get("/api/pedidos/" + UUID.randomUUID()).then().statusCode(404);
+                .post("/api/v1/pedidos").then().statusCode(422).body("codigo", equalTo("CARRINHO_VAZIO"));
+        given().get("/api/v1/pedidos/" + UUID.randomUUID()).then().statusCode(404);
     }
 }

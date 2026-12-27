@@ -10,9 +10,9 @@ afterEach(() => { globalThis.fetch = original; });
 const chamar = (caminho, opcoes) => worker.fetch(new Request(`https://loja.test${caminho}`, opcoes), env);
 
 test('cada rota vai para o serviço certo e o resto não passa', () => {
-  assert.equal(origem('/api/produtos/3', env), env.CATALOGO);
-  assert.equal(origem('/api/carrinho/itens/3', env), env.PEDIDOS);
-  for (const fechado of ['/api/admin/produtos', '/api/admin/conferencia', '/interno/eventos', '/api/produtos/../admin', '/api/pedidosx']) {
+  assert.equal(origem('/api/v1/produtos/3', env), env.CATALOGO);
+  assert.equal(origem('/api/v1/carrinho/itens/3', env), env.PEDIDOS);
+  for (const fechado of ['/api/v1/admin/produtos', '/api/v1/admin/conferencia', '/interno/eventos', '/api/v1/produtos/../admin', '/api/v1/pedidosx', '/api/produtos', '/api/pedidos']) {
     assert.equal(origem(fechado, env), null, fechado);
   }
 });
@@ -23,9 +23,9 @@ test('repassa só o necessário e devolve o cookie', async () => {
     visto = { url: String(url), opcoes };
     return new Response('{}', { status: 201, headers: { 'Set-Cookie': 'porcia_sessao=a; Path=/api', 'X-Interno': 'x' } });
   };
-  const r = await chamar('/api/pedidos', { method: 'POST', body: '{}', headers: { 'Idempotency-Key': 'chave-1234', Authorization: 'Bearer x', Origin: 'https://loja.test' } });
+  const r = await chamar('/api/v1/pedidos', { method: 'POST', body: '{}', headers: { 'Idempotency-Key': 'chave-1234', Authorization: 'Bearer x', Origin: 'https://loja.test' } });
   assert.equal(r.status, 201);
-  assert.equal(visto.url, 'https://pedidos.test/api/pedidos');
+  assert.equal(visto.url, 'https://pedidos.test/api/v1/pedidos');
   assert.equal(visto.opcoes.headers.get('idempotency-key'), 'chave-1234');
   assert.equal(visto.opcoes.headers.get('authorization'), null);
   assert.equal(visto.opcoes.headers.get('x-porcia-borda'), 'Bearer segredo-da-borda-de-teste');
@@ -35,13 +35,13 @@ test('repassa só o necessário e devolve o cookie', async () => {
 
 test('recusa compra vinda de outra página', async () => {
   globalThis.fetch = async () => assert.fail('não deveria chegar à API');
-  assert.equal((await chamar('/api/pedidos', { method: 'POST', body: '{}', headers: { Origin: 'https://mal.test' } })).status, 403);
-  assert.equal((await chamar('/api/admin/produtos')).status, 404);
+  assert.equal((await chamar('/api/v1/pedidos', { method: 'POST', body: '{}', headers: { Origin: 'https://mal.test' } })).status, 403);
+  assert.equal((await chamar('/api/v1/admin/produtos')).status, 404);
 });
 
 test('serviço dormindo vira 503, que a página sabe esperar', async () => {
   globalThis.fetch = async () => { throw new Error('tempo esgotado'); };
-  const r = await chamar('/api/produtos');
+  const r = await chamar('/api/v1/produtos');
   assert.equal(r.status, 503);
   assert.equal((await r.json()).codigo, 'ACORDANDO');
 });
@@ -54,7 +54,7 @@ test('a compra passa do limite por endereço, e outro endereço continua', async
   const usos = new Map();
   const contar = { limit: async ({ key }) => { usos.set(key, (usos.get(key) ?? 0) + 1); return { success: usos.get(key) <= 2 }; } };
   globalThis.fetch = async () => new Response('{}', { status: 201 });
-  const comprar = (ip) => worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip } }), { ...env, LIMITE_DE_COMPRAS: contar });
+  const comprar = (ip) => worker.fetch(new Request('https://loja.test/api/v1/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip } }), { ...env, LIMITE_DE_COMPRAS: contar });
   assert.deepEqual([(await comprar('1.1.1.1')).status, (await comprar('1.1.1.1')).status, (await comprar('1.1.1.1')).status], [201, 201, 429]);
   assert.equal((await comprar('2.2.2.2')).status, 201);
 });
@@ -76,7 +76,7 @@ test('endereços IPv6 da mesma rede dividem a conta', () => {
 test('a compra leva uma marca da rede, nunca o endereço, e o visitante não escolhe a própria marca', async () => {
   const marcas = [];
   globalThis.fetch = async (_, opcoes) => { marcas.push([...opcoes.headers]); return new Response('{}'); };
-  const comprar = (ip) => chamar('/api/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip, 'X-Porcia-Visitante': 'f'.repeat(64) } });
+  const comprar = (ip) => chamar('/api/v1/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip, 'X-Porcia-Visitante': 'f'.repeat(64) } });
   for (const ip of ['2001:db8:1:2::1', '2001:db8:1:2::9', '203.0.113.7']) await comprar(ip);
   const [a, b, c] = marcas.map((m) => new Map(m).get('x-porcia-visitante'));
   assert.match(a, /^[0-9a-f]{64}$/);
@@ -93,7 +93,7 @@ test('redes /64 do mesmo contrato têm marcas diferentes e a mesma vizinhança, 
   globalThis.fetch = async (_, opcoes) => { idas.push(opcoes.headers); return new Response('{}'); };
   const contar = { limit: async ({ key }) => { chaves.push(key); return { success: true }; } };
   for (const ip of ['2001:db8:1:2::1', '2001:db8:1:3::1', '2001:db8:2:2::1']) {
-    await worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip } }), { ...env, LIMITE_DE_COMPRAS: contar });
+    await worker.fetch(new Request('https://loja.test/api/v1/pedidos', { method: 'POST', body: '{}', headers: { 'CF-Connecting-IP': ip } }), { ...env, LIMITE_DE_COMPRAS: contar });
   }
   const [a, b, c] = idas.map((h) => [h.get('x-porcia-visitante'), h.get('x-porcia-vizinhanca')]);
   assert.notEqual(a[0], b[0]);
@@ -105,7 +105,7 @@ test('redes /64 do mesmo contrato têm marcas diferentes e a mesma vizinhança, 
 test('sem um segredo próprio do visitante a loja não vende', async () => {
   globalThis.fetch = async () => assert.fail('não deveria chegar a pedidos');
   for (const errado of [undefined, '', env.SEGREDO_DA_BORDA]) {
-    const r = await worker.fetch(new Request('https://loja.test/api/pedidos', { method: 'POST', body: '{}' }), { ...env, SEGREDO_DO_VISITANTE: errado });
+    const r = await worker.fetch(new Request('https://loja.test/api/v1/pedidos', { method: 'POST', body: '{}' }), { ...env, SEGREDO_DO_VISITANTE: errado });
     assert.equal(r.status, 500);
   }
 });

@@ -47,8 +47,8 @@ async function mostrar(continuar = false) {
     lista.replaceChildren(...Array.from({ length: 8 }, () => el('li', { className: 'produto' }, el('div', { className: 'skeleton produto__foto' }))));
   }
   try {
-    const r = await chamar(`/api/produtos?busca=${encodeURIComponent(busca)}&pagina=${pagina}`);
-    const faixas = r.itens.length ? await chamar(`/api/disponibilidade?${r.itens.map((p) => `produto=${p.id}`).join('&')}`).catch(() => ({})) : {};
+    const r = await chamar(`/api/v1/produtos?busca=${encodeURIComponent(busca)}&pagina=${pagina}`);
+    const faixas = r.itens.length ? await chamar(`/api/v1/disponibilidade?${r.itens.map((p) => `produto=${p.id}`).join('&')}`).catch(() => ({})) : {};
     if (esta !== rodada) return;   // uma busca mais nova já respondeu
     const cartoes = r.itens.map((p) => cartao(p, faixas[p.id] ?? 'ESGOTADO'));
     if (continuar) lista.append(...cartoes); else lista.replaceChildren(...cartoes);
@@ -93,7 +93,7 @@ async function cotar() {
   $('frete').textContent = 'Calculando o frete';
   const pedido = carrinho;
   try {
-    const f = await chamar(`/api/frete?uf=${uf}`);
+    const f = await chamar(`/api/v1/frete?uf=${uf}`);
     if (pedido !== carrinho || uf !== $('uf').value) return;   // o carrinho mudou enquanto a cotação vinha
     frete = f;
     $('frete').textContent = `Frete ${preco(f.centavos)}, até ${f.prazoDias} dias úteis. ${f.transportadora}`;
@@ -125,7 +125,7 @@ function linha(i) {
 
 async function mexer(produto, quantidade) {
   try {
-    receber(await chamar(`/api/carrinho/itens/${produto}`, quantidade ? { metodo: 'PUT', corpo: { quantidade } } : { metodo: 'DELETE' }));
+    receber(await chamar(`/api/v1/carrinho/itens/${produto}`, quantidade ? { metodo: 'PUT', corpo: { quantidade } } : { metodo: 'DELETE' }));
     $('erro-compra').textContent = '';
   } catch (e) {
     $('erro-compra').textContent = e.message;
@@ -136,7 +136,7 @@ async function colocar(p, botao) {
   botao.disabled = true;
   const atual = carrinho.itens.find((i) => i.produtoId === p.id)?.quantidade ?? 0;
   try {
-    receber(await chamar(`/api/carrinho/itens/${p.id}`, { metodo: 'PUT', corpo: { quantidade: Math.min(atual + 1, 10) } }));
+    receber(await chamar(`/api/v1/carrinho/itens/${p.id}`, { metodo: 'PUT', corpo: { quantidade: Math.min(atual + 1, 10) } }));
     window.Ui.toast(`${p.nome} está no carrinho`);
   } catch (e) {
     window.Ui.toast(e.message);
@@ -190,7 +190,7 @@ $('checkout').addEventListener('submit', async (e) => {
     const pedido = await comprarNaVez(email);
     esquecerChave();
     $('carrinho').close();
-    receber(await chamar('/api/carrinho'));
+    receber(await chamar('/api/v1/carrinho'));
     mostrar();
     acompanhar(pedido);
   } catch (erro) {
@@ -213,7 +213,7 @@ async function comprarNaVez(email) {
       while (!lugar.liberado) {
         $('erro-compra').textContent = `Muita gente comprando agora. Você é o número ${lugar.posicao} da fila, cerca de ${lugar.esperaSegundos} s. Deixe esta tela aberta: a compra segue sozinha.`;
         await new Promise((r) => setTimeout(r, 2000));
-        lugar = await chamar('/api/fila', { metodo: 'POST' });
+        lugar = await chamar('/api/v1/fila', { metodo: 'POST' });
       }
       delete $('erro-compra').dataset.fila;
       $('erro-compra').textContent = '';
@@ -222,7 +222,7 @@ async function comprarNaVez(email) {
 }
 
 function comprar(email) {
-  return chamar('/api/pedidos', {
+  return chamar('/api/v1/pedidos', {
     metodo: 'POST', cabecalhos: { 'Idempotency-Key': chaveDaCompra() },
     corpo: { email, totalCentavos: total(), cenario: document.querySelector('[name=cenario]:checked').value, uf: carrinho.pedeFrete ? $('uf').value : null },
   });
@@ -234,7 +234,7 @@ async function explicar(erro) {
     return 'A compra anterior já tinha sido registrada. Confira os dados e toque em Comprar para fazer outra.';
   }
   if (['TOTAL_MUDOU', 'ESGOTADO', 'FORA_DE_LINHA', 'CARRINHO_VAZIO'].includes(erro.codigo)) {
-    receber(await chamar('/api/carrinho').catch(() => carrinho));
+    receber(await chamar('/api/v1/carrinho').catch(() => carrinho));
     mostrar();
   }
   if (erro.codigo === 'TOTAL_MUDOU') return `O total mudou para ${preco(erro.detalhe.totalCentavos)}. Se concordar, toque em Comprar de novo.`;
@@ -267,10 +267,10 @@ async function acompanhar(p) {
     const pendente = p.estado === 'RESERVADO' || p.estado === 'EM_ANALISE' || (p.estado === 'CONFIRMADO' && !p.avisadoEm && i < 15);
     if (!pendente) return;
     await new Promise((r) => setTimeout(r, 2000));
-    try { p = await chamar(`/api/pedidos/${p.id}`); desenharPedido(p); } catch { /* tenta na próxima volta */ }
+    try { p = await chamar(`/api/v1/pedidos/${p.id}`); desenharPedido(p); } catch { /* tenta na próxima volta */ }
   }
 }
 $('fechar-pedido').addEventListener('click', () => $('pedido').close());
 
 mostrar();
-chamar('/api/carrinho').then(receber).catch(() => receber(carrinho));
+chamar('/api/v1/carrinho').then(receber).catch(() => receber(carrinho));

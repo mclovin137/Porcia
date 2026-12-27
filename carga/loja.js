@@ -20,7 +20,7 @@ function estranhar(onde, r) {
 }
 
 export function produtos() {
-  return http.get(`${BASE}/api/produtos`).json('itens');
+  return http.get(`${BASE}/api/v1/produtos`).json('itens');
 }
 
 export function administrar(metodo, caminho, corpo) {
@@ -33,10 +33,10 @@ export function administrar(metodo, caminho, corpo) {
 /** Uma pessoa vendo a loja: a lista ou uma busca, e a disponibilidade do que apareceu. */
 export function navegar() {
   const termo = Math.random() < 0.3 ? ['acucar', 'cafe', 'mel', 'doce'][Math.floor(Math.random() * 4)] : '';
-  const r = http.get(`${BASE}/api/produtos?busca=${termo}&pagina=0`, { tags: { grupo: 'vitrine', name: 'vitrine' } });
+  const r = http.get(`${BASE}/api/v1/produtos?busca=${termo}&pagina=0`, { tags: { grupo: 'vitrine', name: 'vitrine' } });
   if (!check(r, { 'vitrine 200': (x) => x.status === 200 })) { estranhar('vitrine', r); return; }
   const ids = r.json('itens').map((p) => `produto=${p.id}`).join('&');
-  if (ids) http.get(`${BASE}/api/disponibilidade?${ids}`, { tags: { grupo: 'disponibilidade', name: 'disponibilidade' } });
+  if (ids) http.get(`${BASE}/api/v1/disponibilidade?${ids}`, { tags: { grupo: 'disponibilidade', name: 'disponibilidade' } });
 }
 
 /** Uma compra de uma sessão nova. Uma em cada dez envia duas vezes, como quem clica de novo, e tem de receber o mesmo pedido. */
@@ -44,12 +44,12 @@ export function comprar(itens) {
   http.cookieJar().clear(BASE);
   let carrinho;
   for (const { id, quantidade } of itens) {
-    carrinho = http.put(`${BASE}/api/carrinho/itens/${id}`, JSON.stringify({ quantidade }),
+    carrinho = http.put(`${BASE}/api/v1/carrinho/itens/${id}`, JSON.stringify({ quantidade }),
       { headers: JSON_, tags: { grupo: 'carrinho', name: 'carrinho' }, responseCallback: ESPERADAS });
     if (carrinho.status !== 200) { estranhar('carrinho', carrinho); return null; }
   }
   const chave = `k6-${__VU}-${__ITER}-${Date.now()}`;
-  const enviar = () => http.post(`${BASE}/api/pedidos`, JSON.stringify({ email: `cliente${__VU}@carga.test`, totalCentavos: carrinho.json('totalCentavos') }),
+  const enviar = () => http.post(`${BASE}/api/v1/pedidos`, JSON.stringify({ email: `cliente${__VU}@carga.test`, totalCentavos: carrinho.json('totalCentavos') }),
     { headers: { ...JSON_, 'Idempotency-Key': chave }, tags: { grupo: 'checkout', name: 'checkout' }, responseCallback: ESPERADAS });
   const r = enviar();
   if (r.status === 201) {

@@ -18,7 +18,7 @@ import porcia.catalogo.produto.dto.ItemVitrineDTO;
 import porcia.catalogo.produto.dto.PaginaVitrineDTO;
 import porcia.catalogo.produto.helper.TextoHelper;
 
-@Path("/api/produtos")
+@Path("/api/v1/produtos")
 @Blocking
 class ProdutoREST {
 

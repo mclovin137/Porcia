@@ -51,7 +51,7 @@ class CarrinhoApiTest {
     }
 
     static String novaSessao() {
-        return given().get("/api/carrinho").then().statusCode(200).header("Set-Cookie", containsString("HttpOnly"))
+        return given().get("/api/v1/carrinho").then().statusCode(200).header("Set-Cookie", containsString("HttpOnly"))
                 .header("Set-Cookie", containsString("Secure"))
                 .extract().header("Set-Cookie").split("[=;]")[1];
     }
@@ -64,33 +64,33 @@ class CarrinhoApiTest {
     void carrinhoEhDaSessao() {
         String ana = novaSessao();
         String bia = novaSessao();
-        com(ana).body(Map.of("quantidade", 2)).put("/api/carrinho/itens/1").then().statusCode(200).body("totalCentavos", equalTo(4000));
-        com(ana).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/2").then().body("itens", hasSize(2)).body("totalCentavos", equalTo(7500));
-        com(bia).get("/api/carrinho").then().body("itens", hasSize(0));
-        com(ana).delete("/api/carrinho/itens/1").then().body("itens.nome", equalTo(List.of("Mel")));
+        com(ana).body(Map.of("quantidade", 2)).put("/api/v1/carrinho/itens/1").then().statusCode(200).body("totalCentavos", equalTo(4000));
+        com(ana).body(Map.of("quantidade", 1)).put("/api/v1/carrinho/itens/2").then().body("itens", hasSize(2)).body("totalCentavos", equalTo(7500));
+        com(bia).get("/api/v1/carrinho").then().body("itens", hasSize(0));
+        com(ana).delete("/api/v1/carrinho/itens/1").then().body("itens.nome", equalTo(List.of("Mel")));
     }
 
     @Test
     void cookieInventadoOuForaDoFormatoGanhaSessaoNova() {
-        com("admin").get("/api/carrinho").then().statusCode(200).header("Set-Cookie", containsString(PortaDaSessao.COOKIE));
-        com("a".repeat(64)).get("/api/carrinho").then().header("Set-Cookie", nullValue());
+        com("admin").get("/api/v1/carrinho").then().statusCode(200).header("Set-Cookie", containsString(PortaDaSessao.COOKIE));
+        com("a".repeat(64)).get("/api/v1/carrinho").then().header("Set-Cookie", nullValue());
     }
 
     @Test
     void recusaQuantidadeEProdutoInvalidos() {
         String s = novaSessao();
-        com(s).body(Map.of("quantidade", 11)).put("/api/carrinho/itens/1").then().statusCode(400);
-        com(s).body(Map.of("quantidade", 0)).put("/api/carrinho/itens/1").then().statusCode(400);
-        com(s).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/3").then().statusCode(404);
-        com(s).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/999").then().statusCode(404);
+        com(s).body(Map.of("quantidade", 11)).put("/api/v1/carrinho/itens/1").then().statusCode(400);
+        com(s).body(Map.of("quantidade", 0)).put("/api/v1/carrinho/itens/1").then().statusCode(400);
+        com(s).body(Map.of("quantidade", 1)).put("/api/v1/carrinho/itens/3").then().statusCode(404);
+        com(s).body(Map.of("quantidade", 1)).put("/api/v1/carrinho/itens/999").then().statusCode(404);
     }
 
     @Test
     void avisaQueOPrecoMudou() {
         String s = novaSessao();
-        com(s).body(Map.of("quantidade", 1)).put("/api/carrinho/itens/1").then().body("itens[0].precoAnterior", nullValue());
+        com(s).body(Map.of("quantidade", 1)).put("/api/v1/carrinho/itens/1").then().body("itens[0].precoAnterior", nullValue());
         catalogo.executar(new ProdutoAlterado(1, System.nanoTime(), "Café", 1500, 500, 700, true));
-        com(s).get("/api/carrinho").then().body("itens[0].precoCentavos", equalTo(1500)).body("itens[0].precoAnterior", equalTo(2000))
+        com(s).get("/api/v1/carrinho").then().body("itens[0].precoCentavos", equalTo(1500)).body("itens[0].precoAnterior", equalTo(2000))
                 .body("totalCentavos", equalTo(1500));
     }
 

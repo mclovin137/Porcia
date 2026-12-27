@@ -63,7 +63,7 @@ class CatalogoTest {
     }
 
     private static int cadastrar(String nome, int preco) {
-        return admin().body(Map.of("nome", nome, "precoCentavos", preco, "pesoGramas", 500, "volumeCm3", 700)).post("/api/admin/produtos")
+        return admin().body(Map.of("nome", nome, "precoCentavos", preco, "pesoGramas", 500, "volumeCm3", 700)).post("/api/v1/admin/produtos")
                 .then().statusCode(201).extract().path("id");
     }
 
@@ -72,15 +72,15 @@ class CatalogoTest {
     void buscaIgnoraAcentoCaixaEEspaco(String termo) {
         cadastrar("Açúcar mascavo", 1290);
         cadastrar("Café coado", 2490);
-        given().queryParam("busca", termo).get("/api/produtos").then().statusCode(200).body("itens.nome", contains("Açúcar mascavo"));
+        given().queryParam("busca", termo).get("/api/v1/produtos").then().statusCode(200).body("itens.nome", contains("Açúcar mascavo"));
     }
 
     @Test
     void curingaDigitadoNaBuscaEhSoTexto() {
         cadastrar("Café", 1000);
-        given().queryParam("busca", "%").get("/api/produtos").then().body("itens", hasSize(0));
-        given().queryParam("busca", "_af").get("/api/produtos").then().body("itens", hasSize(0));
-        given().urlEncodingEnabled(false).get("/api/produtos?busca=%00").then().statusCode(400).body("codigo", equalTo("ENTRADA_INVALIDA"));
+        given().queryParam("busca", "%").get("/api/v1/produtos").then().body("itens", hasSize(0));
+        given().queryParam("busca", "_af").get("/api/v1/produtos").then().body("itens", hasSize(0));
+        given().urlEncodingEnabled(false).get("/api/v1/produtos?busca=%00").then().statusCode(400).body("codigo", equalTo("ENTRADA_INVALIDA"));
     }
 
     @Test
@@ -88,15 +88,15 @@ class CatalogoTest {
         for (int i = 0; i < VitrineService.POR_PAGINA + 1; i++) {
             cadastrar("Chá %02d".formatted(i), 900);
         }
-        given().get("/api/produtos").then().body("itens", hasSize(VitrineService.POR_PAGINA)).body("temMais", equalTo(true));
-        given().queryParam("pagina", 1).get("/api/produtos").then().body("itens.nome", contains("Chá 24")).body("temMais", equalTo(false));
-        given().queryParam("pagina", -1).get("/api/produtos").then().statusCode(400);
+        given().get("/api/v1/produtos").then().body("itens", hasSize(VitrineService.POR_PAGINA)).body("temMais", equalTo(true));
+        given().queryParam("pagina", 1).get("/api/v1/produtos").then().body("itens.nome", contains("Chá 24")).body("temMais", equalTo(false));
+        given().queryParam("pagina", -1).get("/api/v1/produtos").then().statusCode(400);
     }
 
     @Test
     void fotoAbreMesmoComAPaginaNoFimDoCacheEVenceDepois() throws Exception {
         int id = cadastrar("Mel", 3200);
-        admin().contentType("image/png").body(PNG).put("/api/admin/produtos/" + id + "/foto").then().statusCode(204);
+        admin().contentType("image/png").body(PNG).put("/api/v1/admin/produtos/" + id + "/foto").then().statusCode(204);
 
         String primeira = fotoNaVitrine();
         Thread.sleep(1700);
@@ -112,7 +112,7 @@ class CatalogoTest {
     }
 
     private static String fotoNaVitrine() {
-        return given().get("/api/produtos").then().statusCode(200).header("Cache-Control", "private, max-age=1").extract().path("itens[0].foto");
+        return given().get("/api/v1/produtos").then().statusCode(200).header("Cache-Control", "private, max-age=1").extract().path("itens[0].foto");
     }
 
     private static HttpResponse<byte[]> abrir(String endereco) throws Exception {
@@ -122,30 +122,30 @@ class CatalogoTest {
     @Test
     void recusaFotoQueNaoEhFoto() {
         int id = cadastrar("Sal", 300);
-        admin().contentType("image/png").body("<svg onload='alert(1)'/>".getBytes()).put("/api/admin/produtos/" + id + "/foto").then().statusCode(415)
+        admin().contentType("image/png").body("<svg onload='alert(1)'/>".getBytes()).put("/api/v1/admin/produtos/" + id + "/foto").then().statusCode(415)
                 .body("codigo", equalTo("FOTO_INVALIDA"));
         var grande = new ByteArrayOutputStream();
         grande.writeBytes(PNG);
         grande.writeBytes(new byte[Imagem.MAXIMO]);
-        admin().contentType("image/png").body(grande.toByteArray()).put("/api/admin/produtos/" + id + "/foto").then().statusCode(413);
-        admin().contentType("image/png").body(PNG).put("/api/admin/produtos/999999/foto").then().statusCode(404);
+        admin().contentType("image/png").body(grande.toByteArray()).put("/api/v1/admin/produtos/" + id + "/foto").then().statusCode(413);
+        admin().contentType("image/png").body(PNG).put("/api/v1/admin/produtos/999999/foto").then().statusCode(404);
     }
 
     @Test
     void administracaoExigeToken() {
-        given().contentType("application/json").body("{}").post("/api/admin/produtos").then().statusCode(401);
-        given().header("Authorization", "Bearer errado").contentType("application/json").body("{}").post("/api/admin/produtos").then().statusCode(401);
-        admin().body(Map.of("nome", "", "precoCentavos", 0)).post("/api/admin/produtos").then().statusCode(400);
+        given().contentType("application/json").body("{}").post("/api/v1/admin/produtos").then().statusCode(401);
+        given().header("Authorization", "Bearer errado").contentType("application/json").body("{}").post("/api/v1/admin/produtos").then().statusCode(401);
+        admin().body(Map.of("nome", "", "precoCentavos", 0)).post("/api/v1/admin/produtos").then().statusCode(400);
     }
 
     @Test
     void produtoInativoSaiDaVitrineEMudancaGeraEvento() {
         int id = cadastrar("Farinha", 800);
-        given().get("/api/produtos/" + id).then().body("nome", equalTo("Farinha"));
+        given().get("/api/v1/produtos/" + id).then().body("nome", equalTo("Farinha"));
         admin().body(Map.of("nome", "Farinha", "precoCentavos", 850, "pesoGramas", 1000, "volumeCm3", 1400, "ativo", false))
-                .put("/api/admin/produtos/" + id).then().statusCode(200).body("versao", equalTo(2));
-        given().get("/api/produtos/" + id).then().statusCode(404);
-        given().get("/api/produtos").then().body("itens", hasSize(0));
+                .put("/api/v1/admin/produtos/" + id).then().statusCode(200).body("versao", equalTo(2));
+        given().get("/api/v1/produtos/" + id).then().statusCode(404);
+        given().get("/api/v1/produtos").then().body("itens", hasSize(0));
 
         List<EventoDTO> recebidos = new ArrayList<>();
         assertEquals(2, publicarPendentes.executar(recebidos::addAll));
@@ -174,6 +174,6 @@ class CatalogoTest {
     @Test
     void fotoEstaticaNaoVence() {
         assertEquals("/fotos/a.webp", new ArmazemDeFotosEstaticas("/fotos/").endereco("produtos/1/a.webp"));
-        given().get("/api/produtos").then().header("Cache-Control", startsWith("private"));
+        given().get("/api/v1/produtos").then().header("Cache-Control", startsWith("private"));
     }
 }

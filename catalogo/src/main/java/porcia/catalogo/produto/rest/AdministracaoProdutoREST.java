@@ -14,7 +14,7 @@ import porcia.catalogo.produto.dto.CadastroProdutoDTO;
 import porcia.catalogo.produto.dto.ProdutoDTO;
 import porcia.comum.Administracao;
 
-@Path("/api/admin/produtos")
+@Path("/api/v1/admin/produtos")
 @Administracao
 class AdministracaoProdutoREST {
 

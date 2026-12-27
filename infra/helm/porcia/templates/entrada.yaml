@@ -9,7 +9,7 @@ spec:
     - host: {{ .Values.endereco }}
       http:
         paths:
-          {{- range $caminho, $servico := dict "/api/produtos" "catalogo" "/api/" "pedidos" "/" "loja" }}
+          {{- range $caminho, $servico := dict "/api/v1/produtos" "catalogo" "/api/v1/" "pedidos" "/" "loja" }}
           - {path: {{ $caminho }}, pathType: Prefix, backend: {service: {name: {{ $servico }}, port: {name: http}}}}
           {{- end }}
 ---
@@ -27,4 +27,4 @@ spec:
   rules:
     - host: {{ .Values.endereco }}
       http:
-        paths: [{path: /api/admin/produtos, pathType: Prefix, backend: {service: {name: catalogo, port: {name: http}}}}]
+        paths: [{path: /api/v1/admin/produtos, pathType: Prefix, backend: {service: {name: catalogo, port: {name: http}}}}]

@@ -113,3 +113,13 @@ O Worker manda a `pedidos` só um HMAC de cada rede, com uma chave que `pedidos`
 A sessão anônima saiu de `sessao/rest` para `comum/sessao`: são filtros usados por carrinho, frete, fila e pedido, não rotas. A regra RA-014 impede que ela importe qualquer camada de negócio.
 
 **Custo:** um arquivo a mais por DAO.
+
+## 0017. Rotas em `/api/v1`, sem manter as antigas
+
+**Status: proposta.** Toda rota HTTP da loja, da administração e do pagamento fica em `/api/v1`. As antigas, em `/api`, saíram na mesma versão: os únicos consumidores são a página, o Worker e os scripts deste repositório, que mudam juntos. Mudança que só acrescenta mantém a versão; a que quebra cria `/api/v2`.
+
+`/interno/eventos` fica fora de propósito. O Ingress manda todo `/api/v1/` a pedidos, e um caminho separado garante que a entrada de eventos nunca seja exposta por ele.
+
+O cookie da sessão continua com o caminho `/api`, para não perder os carrinhos abertos.
+
+**Custo:** na publicação desta versão, a página que já estava aberta recebe 404 até ser recarregada.
