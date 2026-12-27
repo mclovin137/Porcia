@@ -36,8 +36,8 @@ import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.pedido.dto.PedidoDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
-import porcia.pedidos.sessao.rest.PortaDaSessao;
-import porcia.pedidos.sessao.rest.Sessao;
+import porcia.pedidos.comum.sessao.PortaDaSessao;
+import porcia.pedidos.comum.sessao.Sessao;
 
 /** Etapa 7: fila de entrada e frete pelo Ariel, os dois ligados. */
 @QuarkusTest

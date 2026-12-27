@@ -110,4 +110,6 @@ O Worker manda a `pedidos` só um HMAC de cada rede, com uma chave que `pedidos`
 
 **Status: proposta**, pedida pelo dono em 27/12/2026. O [contrato](../padrao-backend.md) passa a valer aqui. Ele muda um ponto da decisão 0010: todo DAO e toda integração externa têm interface com prefixo `I`, mesmo com uma implementação só, e quem usa depende dela. O resto da 0010 continua. `ProdutoAlterado` e `PedidoConfirmado` seguem sem o sufixo `DTO`, porque o nome da classe é o tipo gravado na outbox. O envelope não tem esse motivo e passou a se chamar `EventoDTO`; o JSON dele não mudou.
 
+A sessão anônima saiu de `sessao/rest` para `comum/sessao`: são filtros usados por carrinho, frete, fila e pedido, não rotas. A regra RA-014 impede que ela importe qualquer camada de negócio.
+
 **Custo:** um arquivo a mais por DAO.

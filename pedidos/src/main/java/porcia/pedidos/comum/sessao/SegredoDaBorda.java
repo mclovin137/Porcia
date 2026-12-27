@@ -1,4 +1,4 @@
-package porcia.pedidos.sessao.rest;
+package porcia.pedidos.comum.sessao;
 
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;

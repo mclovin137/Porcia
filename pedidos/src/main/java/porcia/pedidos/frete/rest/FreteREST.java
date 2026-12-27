@@ -8,8 +8,8 @@ import jakarta.ws.rs.QueryParam;
 import porcia.pedidos.frete.actor.CotarFreteDoCarrinhoActor;
 import porcia.pedidos.frete.helper.UfHelper;
 import porcia.pedidos.frete.dto.FreteDTO;
-import porcia.pedidos.sessao.rest.ComSessao;
-import porcia.pedidos.sessao.rest.Sessao;
+import porcia.pedidos.comum.sessao.ComSessao;
+import porcia.pedidos.comum.sessao.Sessao;
 
 @Path("/api/frete")
 @ComSessao

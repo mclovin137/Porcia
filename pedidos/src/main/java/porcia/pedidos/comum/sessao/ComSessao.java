@@ -1,4 +1,4 @@
-package porcia.pedidos.sessao.rest;
+package porcia.pedidos.comum.sessao;
 
 import jakarta.ws.rs.NameBinding;
 import java.lang.annotation.Retention;

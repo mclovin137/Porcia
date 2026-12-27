@@ -14,8 +14,8 @@ import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.actor.ConsultarPedidoActor;
 import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.pedido.dto.PedidoDTO;
-import porcia.pedidos.sessao.rest.ComSessao;
-import porcia.pedidos.sessao.rest.Sessao;
+import porcia.pedidos.comum.sessao.ComSessao;
+import porcia.pedidos.comum.sessao.Sessao;
 
 @Path("/api/pedidos")
 @ComSessao

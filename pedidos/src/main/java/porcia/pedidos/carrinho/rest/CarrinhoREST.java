@@ -12,8 +12,8 @@ import porcia.pedidos.carrinho.actor.DefinirItemActor;
 import porcia.pedidos.carrinho.actor.RemoverItemActor;
 import porcia.pedidos.carrinho.dto.CarrinhoDTO;
 import porcia.pedidos.carrinho.dto.QuantidadeDTO;
-import porcia.pedidos.sessao.rest.ComSessao;
-import porcia.pedidos.sessao.rest.Sessao;
+import porcia.pedidos.comum.sessao.ComSessao;
+import porcia.pedidos.comum.sessao.Sessao;
 
 @Path("/api/carrinho")
 @ComSessao

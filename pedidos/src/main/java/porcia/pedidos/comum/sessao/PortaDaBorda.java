@@ -1,4 +1,4 @@
-package porcia.pedidos.sessao.rest;
+package porcia.pedidos.comum.sessao;
 
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;

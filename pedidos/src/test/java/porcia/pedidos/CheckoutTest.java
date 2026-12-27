@@ -42,8 +42,8 @@ import porcia.pedidos.pedido.dominio.EstadoDoPedido;
 import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
-import porcia.pedidos.sessao.rest.PortaDaSessao;
-import porcia.pedidos.sessao.rest.Sessao;
+import porcia.pedidos.comum.sessao.PortaDaSessao;
+import porcia.pedidos.comum.sessao.Sessao;
 
 @QuarkusTest
 @QuarkusTestResource(value = Nuvem.class, initArgs = @ResourceArg(name = "servico", value = "pedidos"))

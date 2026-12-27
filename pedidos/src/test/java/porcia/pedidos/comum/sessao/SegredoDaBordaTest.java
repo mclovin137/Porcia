@@ -1,4 +1,4 @@
-package porcia.pedidos.sessao.rest;
+package porcia.pedidos.comum.sessao;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;

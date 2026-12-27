@@ -4,8 +4,8 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import porcia.pedidos.fila.actor.EntrarNaFilaActor;
 import porcia.pedidos.fila.dto.LugarDTO;
-import porcia.pedidos.sessao.rest.ComSessao;
-import porcia.pedidos.sessao.rest.Sessao;
+import porcia.pedidos.comum.sessao.ComSessao;
+import porcia.pedidos.comum.sessao.Sessao;
 
 @Path("/api/fila")
 @ComSessao

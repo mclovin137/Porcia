@@ -67,8 +67,8 @@ import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.dto.CompraDTO;
 import porcia.pedidos.pedido.dto.PedidoDTO;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
-import porcia.pedidos.sessao.rest.PortaDaSessao;
-import porcia.pedidos.sessao.rest.Sessao;
+import porcia.pedidos.comum.sessao.PortaDaSessao;
+import porcia.pedidos.comum.sessao.Sessao;
 
 /** Cada teste de queda monta exatamente o que sobra no banco quando o processo morre naquele passo, e mostra que as rotinas terminam o trabalho. */
 @QuarkusTest

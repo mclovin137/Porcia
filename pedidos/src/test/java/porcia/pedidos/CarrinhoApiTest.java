@@ -25,7 +25,7 @@ import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.comum.evento.integracao.PublicadorSqs;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
 import porcia.pedidos.produto.dao.IProdutoCopiaDAO;
-import porcia.pedidos.sessao.rest.PortaDaSessao;
+import porcia.pedidos.comum.sessao.PortaDaSessao;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
