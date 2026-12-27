@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.mailer.Mailer;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.Banco;
 import porcia.comum.evento.integracao.IPublicador;
@@ -20,6 +22,8 @@ import porcia.pedidos.carrinho.dao.CarrinhoDynamoDAO;
 import porcia.pedidos.carrinho.dao.CarrinhoPostgresDAO;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.evento.actor.TratarEventoActor;
+import porcia.pedidos.evento.integracao.ConsumidorSqs;
+import porcia.pedidos.evento.integracao.IConsumidor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
 import porcia.pedidos.frete.integracao.ITransporte;
 import porcia.pedidos.frete.integracao.TransporteNoAriel;
@@ -95,6 +99,19 @@ class Montagem {
         };
     }
 
+    /** Um por fila. Na loja pública não há fila, e a lista fica vazia. */
+    @Produces
+    @Singleton
+    List<IConsumidor> consumidores(@ConfigProperty(name = "porcia.eventos.destino") String destino,
+                                   @ConfigProperty(name = "porcia.eventos.fila-produtos") String filaProdutos,
+                                   @ConfigProperty(name = "porcia.eventos.fila-pedidos") String filaPedidos,
+                                   SqsClient sqs, ObjectMapper json, TratarEventoActor tratar) {
+        if (!"sqs".equals(destino)) {
+            return List.of();
+        }
+        return List.of(new ConsumidorSqs(sqs, json, filaProdutos, tratar::executar), new ConsumidorSqs(sqs, json, filaPedidos, tratar::executar));
+    }
+
     @Produces
     @ApplicationScoped
     ICorreio correio(@ConfigProperty(name = "porcia.avisos.canal") String canal, Mailer mailer) {
@@ -107,7 +124,7 @@ class Montagem {
 
     @Produces
     @ApplicationScoped
-    ITransporte transporte(ConfiguracaoDoFrete c, ObjectMapper json) {
+    ITransporte transporte(IConfiguracaoDoFrete c, ObjectMapper json) {
         return switch (c.onde()) {
             case "desligado", "tabela" -> new TransportePorTabela();
             case "ariel" -> new TransporteNoAriel(c, json);

@@ -5,14 +5,14 @@ import java.time.Duration;
 import java.util.List;
 import org.jboss.logging.Logger;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
-import porcia.pedidos.configuracao.ConfiguracaoDoFrete;
+import porcia.pedidos.configuracao.IConfiguracaoDoFrete;
 import porcia.pedidos.frete.dao.IFreteDAO;
 import porcia.pedidos.frete.dominio.Carga;
 import porcia.pedidos.frete.dominio.Frete;
 import porcia.pedidos.frete.integracao.ITransporte;
 import porcia.pedidos.frete.integracao.TransportePorTabela;
 import porcia.pedidos.frete.service.FreteService;
-import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
+import porcia.pedidos.produto.dao.IProdutoCopiaDAO;
 
 /**
  * Guarda a cotação que a pessoa viu e a usa no checkout, enquanto o carrinho e o destino forem os mesmos. Assim o valor não muda na hora de pagar e a
@@ -25,12 +25,12 @@ public class CotarFreteActor {
 
     private final IFreteDAO fretes;
     private final FreteService service;
-    private final ProdutoCopiaDAO produtos;
+    private final IProdutoCopiaDAO produtos;
     private final ITransporte transporte;
     private final ITransporte reserva = new TransportePorTabela();
     private final Duration validade;
 
-    CotarFreteActor(IFreteDAO fretes, FreteService service, ProdutoCopiaDAO produtos, ITransporte transporte, ConfiguracaoDoFrete configuracao) {
+    CotarFreteActor(IFreteDAO fretes, FreteService service, IProdutoCopiaDAO produtos, ITransporte transporte, IConfiguracaoDoFrete configuracao) {
         this.fretes = fretes;
         this.service = service;
         this.produtos = produtos;

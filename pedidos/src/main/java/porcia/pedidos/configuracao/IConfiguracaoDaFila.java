@@ -4,7 +4,7 @@ import io.smallrye.config.ConfigMapping;
 import java.time.Duration;
 
 @ConfigMapping(prefix = "porcia.fila")
-public interface ConfiguracaoDaFila {
+public interface IConfiguracaoDaFila {
 
     boolean ativa();
 

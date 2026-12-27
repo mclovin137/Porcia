@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.faulttolerance.exceptions.FaultToleranceException;
 import org.jboss.logging.Logger;
 import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
-import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
+import porcia.pedidos.pagamento.integracao.ICobrador;
 import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.PedidoEmAberto;
 
@@ -14,11 +14,11 @@ public class CobrarPedidoActor {
 
     private static final Logger REGISTRO = Logger.getLogger(CobrarPedidoActor.class);
 
-    private final CobradorComPrazo cobrador;
+    private final ICobrador cobrador;
     private final ConcluirPedidoActor concluir;
     private final IPedidoDAO pedidos;
 
-    CobrarPedidoActor(CobradorComPrazo cobrador, ConcluirPedidoActor concluir, IPedidoDAO pedidos) {
+    CobrarPedidoActor(ICobrador cobrador, ConcluirPedidoActor concluir, IPedidoDAO pedidos) {
         this.cobrador = cobrador;
         this.concluir = concluir;
         this.pedidos = pedidos;

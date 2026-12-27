@@ -11,7 +11,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.Message;
 
 /** Lê uma fila até ser parado. A mensagem só é apagada depois de tratada; a que falha volta sozinha e, na quinta vez, vai para o descarte. */
-public class ConsumidorSqs implements Runnable {
+public class ConsumidorSqs implements IConsumidor {
 
     private static final Logger REGISTRO = Logger.getLogger(ConsumidorSqs.class);
     private static final int ESPERA_SEGUNDOS = 5;
@@ -74,6 +74,12 @@ public class ConsumidorSqs implements Runnable {
         }
     }
 
+    @Override
+    public String fila() {
+        return fila;
+    }
+
+    @Override
     public void parar() {
         parado = true;
     }

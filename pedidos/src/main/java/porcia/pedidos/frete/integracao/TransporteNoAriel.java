@@ -14,7 +14,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
-import porcia.pedidos.configuracao.ConfiguracaoDoFrete;
+import porcia.pedidos.configuracao.IConfiguracaoDoFrete;
 import porcia.pedidos.frete.dominio.Carga;
 import porcia.pedidos.frete.dominio.Frete;
 
@@ -32,7 +32,7 @@ public class TransporteNoAriel implements ITransporte {
     private final String senha;
     private final Duration prazo;
 
-    public TransporteNoAriel(ConfiguracaoDoFrete c, ObjectMapper json) {
+    public TransporteNoAriel(IConfiguracaoDoFrete c, ObjectMapper json) {
         this.cliente = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).cookieHandler(cookies).connectTimeout(c.ariel().prazo()).build();
         this.json = json;
         this.url = c.ariel().url();

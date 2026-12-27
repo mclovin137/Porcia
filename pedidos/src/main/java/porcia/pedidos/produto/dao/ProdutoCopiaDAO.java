@@ -12,7 +12,7 @@ import porcia.pedidos.produto.dominio.ProdutoCopia;
 
 /** PedidoDAO nunca consulta o catálogo: se ele cair, a venda continua com esta cópia. */
 @ApplicationScoped
-public class ProdutoCopiaDAO {
+public class ProdutoCopiaDAO implements IProdutoCopiaDAO {
 
     private final Banco banco;
 
@@ -20,7 +20,7 @@ public class ProdutoCopiaDAO {
         this.banco = banco;
     }
 
-    /** Versão repetida ou atrasada não muda nada. */
+    @Override
     public void gravarSeMaisNova(ProdutoCopia p) {
         banco.executar("""
                 insert into produto (id, nome, preco_centavos, peso_gramas, volume_cm3, ativo, versao) values (?, ?, ?, ?, ?, ?, ?)
@@ -31,6 +31,7 @@ public class ProdutoCopiaDAO {
                 p.id(), p.nome(), p.precoCentavos(), p.pesoGramas(), p.volumeCm3(), p.ativo(), p.versao());
     }
 
+    @Override
     public Map<Long, ProdutoCopia> buscar(Collection<Long> ids) {
         return banco.listar("select id, versao, nome, preco_centavos, peso_gramas, volume_cm3, ativo from produto where id = any (?)", ProdutoCopiaDAO::ler,
                 (Object) ids.stream().mapToLong(Long::longValue).toArray()).stream().collect(Collectors.toMap(ProdutoCopia::id, Function.identity()));

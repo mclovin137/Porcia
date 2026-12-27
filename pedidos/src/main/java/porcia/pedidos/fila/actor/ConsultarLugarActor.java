@@ -2,7 +2,7 @@ package porcia.pedidos.fila.actor;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.OptionalLong;
-import porcia.pedidos.configuracao.ConfiguracaoDaFila;
+import porcia.pedidos.configuracao.IConfiguracaoDaFila;
 import porcia.pedidos.fila.dao.IFilaDAO;
 import porcia.pedidos.fila.dominio.Lugar;
 
@@ -11,9 +11,9 @@ import porcia.pedidos.fila.dominio.Lugar;
 public class ConsultarLugarActor {
 
     private final IFilaDAO fila;
-    private final ConfiguracaoDaFila configuracao;
+    private final IConfiguracaoDaFila configuracao;
 
-    ConsultarLugarActor(IFilaDAO fila, ConfiguracaoDaFila configuracao) {
+    ConsultarLugarActor(IFilaDAO fila, IConfiguracaoDaFila configuracao) {
         this.fila = fila;
         this.configuracao = configuracao;
     }

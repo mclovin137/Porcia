@@ -9,19 +9,19 @@ import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.carrinho.dto.CarrinhoDTO;
 import porcia.pedidos.carrinho.service.CarrinhoService;
 import porcia.pedidos.frete.service.FreteService;
-import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
+import porcia.pedidos.produto.dao.IProdutoCopiaDAO;
 import porcia.pedidos.produto.dominio.ProdutoCopia;
 
 @ApplicationScoped
 public class ConsultarCarrinhoActor {
 
     private final ICarrinhoDAO carrinhos;
-    private final ProdutoCopiaDAO produtos;
+    private final IProdutoCopiaDAO produtos;
     private final CarrinhoService service;
     private final FreteService frete;
     private final CarrinhoBuilder builder;
 
-    ConsultarCarrinhoActor(ICarrinhoDAO carrinhos, ProdutoCopiaDAO produtos, CarrinhoService service, FreteService frete, CarrinhoBuilder builder) {
+    ConsultarCarrinhoActor(ICarrinhoDAO carrinhos, IProdutoCopiaDAO produtos, CarrinhoService service, FreteService frete, CarrinhoBuilder builder) {
         this.carrinhos = carrinhos;
         this.produtos = produtos;
         this.service = service;

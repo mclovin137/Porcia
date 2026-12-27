@@ -19,7 +19,7 @@ import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.dominio.Pedido;
 import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.service.PedidoService;
-import porcia.pedidos.produto.dao.ProdutoCopiaDAO;
+import porcia.pedidos.produto.dao.IProdutoCopiaDAO;
 
 /** Transforma o carrinho em pedido, uma vez por chave de idempotência. Aqui o estoque é reservado e nada é cobrado. */
 @ApplicationScoped
@@ -30,7 +30,7 @@ public class ReservarPedidoActor {
     }
 
     private final ICarrinhoDAO carrinhos;
-    private final ProdutoCopiaDAO produtos;
+    private final IProdutoCopiaDAO produtos;
     private final IPedidoDAO pedidos;
     private final PedidoService service;
     private final ExigirVezActor exigirVez;
@@ -38,7 +38,7 @@ public class ReservarPedidoActor {
     private final GravarReservaActor gravar;
     private final Duration validade;
 
-    ReservarPedidoActor(ICarrinhoDAO carrinhos, ProdutoCopiaDAO produtos, IPedidoDAO pedidos, PedidoService service, ExigirVezActor exigirVez,
+    ReservarPedidoActor(ICarrinhoDAO carrinhos, IProdutoCopiaDAO produtos, IPedidoDAO pedidos, PedidoService service, ExigirVezActor exigirVez,
                         CotarFreteActor cotarFrete, GravarReservaActor gravar, @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.produtos = produtos;

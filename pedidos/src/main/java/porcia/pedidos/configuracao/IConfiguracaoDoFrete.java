@@ -6,16 +6,16 @@ import java.time.Duration;
 import java.util.Optional;
 
 @ConfigMapping(prefix = "porcia.frete")
-public interface ConfiguracaoDoFrete {
+public interface IConfiguracaoDoFrete {
     String onde();
 
     String origem();
 
     Duration validade();
 
-    Ariel ariel();
+    IAriel ariel();
 
-    interface Ariel {
+    interface IAriel {
         URI url();
 
         Duration prazo();

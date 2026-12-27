@@ -3,7 +3,7 @@ package porcia.pedidos.aviso.actor;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.UUID;
 import porcia.pedidos.aviso.builder.AvisoBuilder;
-import porcia.pedidos.aviso.dao.AvisoDAO;
+import porcia.pedidos.aviso.dao.IAvisoDAO;
 import porcia.pedidos.aviso.dominio.DadosDoAviso;
 import porcia.pedidos.aviso.integracao.ICorreio;
 
@@ -14,11 +14,11 @@ import porcia.pedidos.aviso.integracao.ICorreio;
 @ApplicationScoped
 public class AvisarConfirmacaoActor {
 
-    private final AvisoDAO avisos;
+    private final IAvisoDAO avisos;
     private final AvisoBuilder builder;
     private final ICorreio correio;
 
-    AvisarConfirmacaoActor(AvisoDAO avisos, AvisoBuilder builder, ICorreio correio) {
+    AvisarConfirmacaoActor(IAvisoDAO avisos, AvisoBuilder builder, ICorreio correio) {
         this.avisos = avisos;
         this.builder = builder;
         this.correio = correio;
