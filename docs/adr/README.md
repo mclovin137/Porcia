@@ -123,3 +123,17 @@ A sessão anônima saiu de `sessao/rest` para `comum/sessao`: são filtros usado
 O cookie da sessão continua com o caminho `/api`, para não perder os carrinhos abertos.
 
 **Custo:** na publicação desta versão, a página que já estava aberta recebe 404 até ser recarregada.
+
+## 0018. Inbox no consumo de eventos
+
+**Status: proposta.** A repetição de evento era tratada só pelo estado de cada efeito: a versão do produto e a tabela `aviso`. Funcionava, mas cada evento novo teria de inventar a própria proteção. Pedidos passa a gravar o id do evento na tabela `inbox`, na mesma transação do efeito. As proteções antigas ficam, porque cobrem outro caso: dois eventos diferentes sobre o mesmo produto ou pedido.
+
+O registro dura 30 dias. A fila de descarte guarda mensagens por 14, então nada que ainda possa voltar é esquecido.
+
+**Custo:** uma escrita a mais por evento.
+
+## 0019. Consistência e escolha dos bancos
+
+**Status: proposta.** Estoque, pedido, cobrança, outbox e inbox precisam mudar juntos ou não mudar, e preferem recusar a errar (CP). Por isso ficam no PostgreSQL, com transação e restrição no próprio banco. O carrinho é lido por uma chave só, vence sozinho e não decide nada: serve um banco de chave e valor, o DynamoDB, com leitura consistente para a pessoa ver o que acabou de mudar. Na loja pública ele vai para o PostgreSQL só para não depender de mais um serviço pago.
+
+A tabela por fluxo está em [arquitetura](../arquitetura/README.md).

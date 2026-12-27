@@ -29,6 +29,31 @@ flowchart LR
 
 A rotina de conciliação roda a cada 2 segundos e resolve o que ficou para trás. Dentro da validade, ela cobra de novo, o que não duplica nada. Vencida, ela pede o cancelamento, e o pagamento responde o que de fato aconteceu.
 
+Estados, prazos e compensação estão em [saga-da-compra.md](saga-da-compra.md).
+
+## Eventos
+
+Evento sai pela outbox, na transação do dado, e é entregue pelo menos uma vez. Quem recebe grava a `inbox` na mesma transação do efeito, então a repetição não faz nada. A exceção é o e-mail, que não cabe numa transação: cair entre o envio e a gravação repete a mensagem, com o mesmo `Message-ID` ([decisão 0004](../adr/README.md)).
+
+| Evento | De | Para | Também protege |
+|---|---|---|---|
+| `ProdutoAlterado` | catálogo | cópia do produto em pedidos | A versão: evento atrasado não volta o preço |
+| `PedidoConfirmado` | pedidos | aviso por e-mail | Um aviso por pedido, com posse de um minuto |
+
+## Quando a rede divide os serviços
+
+| Fluxo | Escolha | Na partição |
+|---|---|---|
+| Reservar e vender | CP | Sem o banco, a compra é recusada. Nunca vende o que não tem |
+| Cobrar | CP | O pedido fica em análise com o estoque preso até o pagamento responder |
+| Vitrine e disponibilidade | AP | A página guardada responde por até 60 s; a faixa de estoque, por 1 s. A reserva dá a palavra final |
+| Preço em pedidos | AP | Vale a cópia local. O total que a pessoa viu é conferido no checkout |
+| Carrinho | CP na leitura | Leitura consistente no DynamoDB. Sem ele, o carrinho não abre |
+| Frete | AP | Sem o Ariel, vale a tabela da loja |
+| E-mail | AP | Sai depois, pela outbox |
+
+A escolha dos bancos por causa disso está na [decisão 0019](../adr/README.md).
+
 ## O que muda na loja pública
 
 | Parte | Local | Público |
