@@ -4,16 +4,16 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.UUID;
 import porcia.comum.ErroNegocio;
 import porcia.pedidos.pedido.builder.PedidoBuilder;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dto.PedidoDTO;
 
 @ApplicationScoped
 public class ConsultarPedidoActor {
 
-    private final PedidoDAO pedidos;
+    private final IPedidoDAO pedidos;
     private final PedidoBuilder builder;
 
-    ConsultarPedidoActor(PedidoDAO pedidos, PedidoBuilder builder) {
+    ConsultarPedidoActor(IPedidoDAO pedidos, PedidoBuilder builder) {
         this.pedidos = pedidos;
         this.builder = builder;
     }

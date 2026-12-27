@@ -4,7 +4,7 @@ import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.service.PedidoService;
 
@@ -13,12 +13,12 @@ import porcia.pedidos.pedido.service.PedidoService;
 @ApplicationScoped
 public class ConferirTetoActor {
 
-    private final PedidoDAO pedidos;
+    private final IPedidoDAO pedidos;
     private final PedidoService service;
     private final int teto;
     private final Duration periodo;
 
-    ConferirTetoActor(PedidoDAO pedidos, PedidoService service, @ConfigProperty(name = "porcia.visitante.teto") int teto,
+    ConferirTetoActor(IPedidoDAO pedidos, PedidoService service, @ConfigProperty(name = "porcia.visitante.teto") int teto,
                       @ConfigProperty(name = "porcia.visitante.periodo") Duration periodo,
                       @ConfigProperty(name = "porcia.borda.exigida", defaultValue = "false") boolean lojaPublica) {
         if (lojaPublica && (teto < 1 || !periodo.isPositive())) {

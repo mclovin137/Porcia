@@ -28,10 +28,10 @@ import porcia.comum.ErroNegocio;
 import porcia.comum.Nuvem;
 import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.manutencao.actor.LimparVencidosActor;
 import porcia.pedidos.pedido.actor.ComprarActor;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.UnidadesLevadas;
 import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.dto.CompraDTO;
@@ -65,13 +65,13 @@ class TetoTest {
     @Inject
     AtualizarCopiaActor catalogo;
     @Inject
-    EstoqueDAO estoque;
+    IEstoqueDAO estoque;
     @Inject
     ICarrinhoDAO carrinhos;
     @Inject
     ComprarActor comprar;
     @Inject
-    PedidoDAO pedidos;
+    IPedidoDAO pedidos;
 
     @BeforeEach
     void abrir() {

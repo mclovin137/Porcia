@@ -6,7 +6,7 @@ import java.util.List;
 import org.jboss.logging.Logger;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.configuracao.ConfiguracaoDoFrete;
-import porcia.pedidos.frete.dao.FreteDAO;
+import porcia.pedidos.frete.dao.IFreteDAO;
 import porcia.pedidos.frete.dominio.Carga;
 import porcia.pedidos.frete.dominio.Frete;
 import porcia.pedidos.frete.integracao.ITransporte;
@@ -23,14 +23,14 @@ public class CotarFreteActor {
 
     private static final Logger REGISTRO = Logger.getLogger(CotarFreteActor.class);
 
-    private final FreteDAO fretes;
+    private final IFreteDAO fretes;
     private final FreteService service;
     private final ProdutoCopiaDAO produtos;
     private final ITransporte transporte;
     private final ITransporte reserva = new TransportePorTabela();
     private final Duration validade;
 
-    CotarFreteActor(FreteDAO fretes, FreteService service, ProdutoCopiaDAO produtos, ITransporte transporte, ConfiguracaoDoFrete configuracao) {
+    CotarFreteActor(IFreteDAO fretes, FreteService service, ProdutoCopiaDAO produtos, ITransporte transporte, ConfiguracaoDoFrete configuracao) {
         this.fretes = fretes;
         this.service = service;
         this.produtos = produtos;

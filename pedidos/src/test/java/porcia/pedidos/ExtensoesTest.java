@@ -25,7 +25,7 @@ import porcia.comum.MotivoDaRecusa;
 import porcia.comum.Nuvem;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.fila.actor.ConsultarLugarActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
 import porcia.pedidos.frete.dominio.Carga;
@@ -50,7 +50,7 @@ class ExtensoesTest {
     @Inject
     AtualizarCopiaActor catalogo;
     @Inject
-    EstoqueDAO estoque;
+    IEstoqueDAO estoque;
     @Inject
     ICarrinhoDAO carrinhos;
     @Inject

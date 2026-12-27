@@ -5,23 +5,23 @@ import java.time.Duration;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import porcia.comum.evento.actor.LimparEventosActor;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
-import porcia.pedidos.fila.dao.FilaDAO;
-import porcia.pedidos.frete.dao.FreteDAO;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.fila.dao.IFilaDAO;
+import porcia.pedidos.frete.dao.IFreteDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 
 @ApplicationScoped
 public class LimparVencidosActor {
 
     private final LimparEventosActor limparEventos;
     private final ICarrinhoDAO carrinhos;
-    private final FreteDAO fretes;
-    private final FilaDAO fila;
-    private final PedidoDAO pedidos;
+    private final IFreteDAO fretes;
+    private final IFilaDAO fila;
+    private final IPedidoDAO pedidos;
     private final Duration guardarEmail;
     private final Duration periodoDoTeto;
 
-    LimparVencidosActor(LimparEventosActor limparEventos, ICarrinhoDAO carrinhos, FreteDAO fretes, FilaDAO fila,
-                        PedidoDAO pedidos, @ConfigProperty(name = "porcia.avisos.guardar-email") Duration guardarEmail,
+    LimparVencidosActor(LimparEventosActor limparEventos, ICarrinhoDAO carrinhos, IFreteDAO fretes, IFilaDAO fila,
+                        IPedidoDAO pedidos, @ConfigProperty(name = "porcia.avisos.guardar-email") Duration guardarEmail,
                         @ConfigProperty(name = "porcia.visitante.periodo") Duration periodoDoTeto) {
         this.limparEventos = limparEventos;
         this.carrinhos = carrinhos;

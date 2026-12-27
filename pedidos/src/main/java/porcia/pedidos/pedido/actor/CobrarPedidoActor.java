@@ -5,7 +5,7 @@ import org.eclipse.microprofile.faulttolerance.exceptions.FaultToleranceExceptio
 import org.jboss.logging.Logger;
 import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
 import porcia.pedidos.pagamento.integracao.CobradorComPrazo;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.PedidoEmAberto;
 
 /** Chamado enquanto a pessoa espera. Sem resposta clara, o pedido fica em análise e a conciliação termina o trabalho. */
@@ -16,9 +16,9 @@ public class CobrarPedidoActor {
 
     private final CobradorComPrazo cobrador;
     private final ConcluirPedidoActor concluir;
-    private final PedidoDAO pedidos;
+    private final IPedidoDAO pedidos;
 
-    CobrarPedidoActor(CobradorComPrazo cobrador, ConcluirPedidoActor concluir, PedidoDAO pedidos) {
+    CobrarPedidoActor(CobradorComPrazo cobrador, ConcluirPedidoActor concluir, IPedidoDAO pedidos) {
         this.cobrador = cobrador;
         this.concluir = concluir;
         this.pedidos = pedidos;

@@ -14,7 +14,7 @@ import porcia.pedidos.estoque.dominio.SaldoDoEstoque;
 
 /** Único lugar que escreve em {@code estoque}. Todo comando percorre os produtos na ordem do id, por isso dois pedidos nunca se travam. */
 @ApplicationScoped
-public class EstoqueDAO {
+public class EstoqueDAO implements IEstoqueDAO {
 
     private final Banco banco;
 
@@ -22,16 +22,18 @@ public class EstoqueDAO {
         this.banco = banco;
     }
 
-    /** O banco confere e baixa num comando só: não há instante entre ler e gravar. Devolve falso se não houver o bastante. */
+    @Override
     public boolean reservar(long produto, int quantidade) {
         return banco.executar("update estoque set disponivel = disponivel - ?, reservado = reservado + ? where produto_id = ? and disponivel >= ?",
                 quantidade, quantidade, produto, quantidade) == 1;
     }
 
+    @Override
     public void vender(UUID pedido) {
         mover(pedido, "vendido = vendido + ?");
     }
 
+    @Override
     public void devolver(UUID pedido) {
         mover(pedido, "disponivel = disponivel + ?");
     }
@@ -47,7 +49,7 @@ public class EstoqueDAO {
         }
     }
 
-    /** Vazio se já foram reservadas ou vendidas mais unidades do que {@code inicial}. Repetir o comando não muda nada. */
+    @Override
     public Optional<SaldoDoEstoque> definirInicial(long produto, int inicial) {
         return banco.buscar("""
                 insert into estoque as e (produto_id, inicial, disponivel) values (?, ?, ?)
@@ -57,11 +59,13 @@ public class EstoqueDAO {
                 returning produto_id, inicial, disponivel, reservado, vendido""", EstoqueDAO::lerSaldo, produto, inicial, inicial);
     }
 
+    @Override
     public Map<Long, Integer> disponiveis(List<Long> produtos) {
         return banco.listar("select produto_id, disponivel from estoque where produto_id = any (?)", r -> Map.entry(r.getLong(1), r.getInt(2)),
                 (Object) produtos.stream().mapToLong(Long::longValue).toArray()).stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
+    @Override
     public List<ConferenciaDoEstoque> conferir() {
         return banco.listar("""
                 select produto_id, inicial, disponivel, reservado, vendido, reservado_nos_pedidos, vendido_nos_pedidos, certo

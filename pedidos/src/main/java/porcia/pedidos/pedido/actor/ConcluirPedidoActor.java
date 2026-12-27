@@ -8,8 +8,8 @@ import porcia.comum.evento.builder.EventoBuilder;
 import porcia.comum.evento.dao.IOutboxDAO;
 import porcia.comum.evento.dto.PedidoConfirmado;
 import porcia.pagamento.cobranca.dominio.Situacao;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.EstadoDoPedido;
 import porcia.pedidos.pedido.service.PedidoService;
 
@@ -17,14 +17,14 @@ import porcia.pedidos.pedido.service.PedidoService;
 @ApplicationScoped
 public class ConcluirPedidoActor {
 
-    private final PedidoDAO pedidos;
-    private final EstoqueDAO estoque;
+    private final IPedidoDAO pedidos;
+    private final IEstoqueDAO estoque;
     private final IOutboxDAO outbox;
     private final EventoBuilder eventos;
     private final PedidoService service;
     private final MeterRegistry metricas;
 
-    ConcluirPedidoActor(PedidoDAO pedidos, EstoqueDAO estoque, IOutboxDAO outbox, EventoBuilder eventos, PedidoService service, MeterRegistry metricas) {
+    ConcluirPedidoActor(IPedidoDAO pedidos, IEstoqueDAO estoque, IOutboxDAO outbox, EventoBuilder eventos, PedidoService service, MeterRegistry metricas) {
         this.pedidos = pedidos;
         this.estoque = estoque;
         this.outbox = outbox;

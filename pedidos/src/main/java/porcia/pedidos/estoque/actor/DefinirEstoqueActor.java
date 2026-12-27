@@ -4,17 +4,17 @@ import jakarta.enterprise.context.ApplicationScoped;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
 import porcia.pedidos.estoque.builder.EstoqueBuilder;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.estoque.dto.SaldoDoEstoqueDTO;
 
 /** Define o total que já entrou na loja. */
 @ApplicationScoped
 public class DefinirEstoqueActor {
 
-    private final EstoqueDAO estoque;
+    private final IEstoqueDAO estoque;
     private final EstoqueBuilder builder;
 
-    DefinirEstoqueActor(EstoqueDAO estoque, EstoqueBuilder builder) {
+    DefinirEstoqueActor(IEstoqueDAO estoque, EstoqueBuilder builder) {
         this.estoque = estoque;
         this.builder = builder;
     }

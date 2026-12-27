@@ -5,9 +5,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Map;
 import porcia.comum.ErroNegocio;
 import porcia.comum.MotivoDaRecusa;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.fila.actor.UsarVezActor;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.dominio.Pedido;
 
@@ -15,12 +15,12 @@ import porcia.pedidos.pedido.dominio.Pedido;
 @ApplicationScoped
 public class GravarReservaActor {
 
-    private final PedidoDAO pedidos;
-    private final EstoqueDAO estoque;
+    private final IPedidoDAO pedidos;
+    private final IEstoqueDAO estoque;
     private final UsarVezActor usarVez;
     private final ConferirTetoActor conferirTeto;
 
-    GravarReservaActor(PedidoDAO pedidos, EstoqueDAO estoque, UsarVezActor usarVez, ConferirTetoActor conferirTeto) {
+    GravarReservaActor(IPedidoDAO pedidos, IEstoqueDAO estoque, UsarVezActor usarVez, ConferirTetoActor conferirTeto) {
         this.pedidos = pedidos;
         this.estoque = estoque;
         this.usarVez = usarVez;

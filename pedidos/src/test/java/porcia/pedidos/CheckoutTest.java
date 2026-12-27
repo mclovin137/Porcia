@@ -32,12 +32,12 @@ import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.estoque.actor.DefinirEstoqueActor;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.estoque.dominio.ConferenciaDoEstoque;
 import porcia.pedidos.estoque.dominio.SaldoDoEstoque;
 import porcia.pedidos.pedido.actor.ComprarActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.EstadoDoPedido;
 import porcia.pedidos.pedido.dominio.Visitante;
 import porcia.pedidos.pedido.dto.CompraDTO;
@@ -56,7 +56,7 @@ class CheckoutTest {
     @Inject
     AtualizarCopiaActor catalogo;
     @Inject
-    EstoqueDAO estoque;
+    IEstoqueDAO estoque;
     @Inject
     DefinirEstoqueActor definirEstoque;
     @Inject
@@ -66,7 +66,7 @@ class CheckoutTest {
     @Inject
     ReservarPedidoActor reservar;
     @Inject
-    PedidoDAO pedidos;
+    IPedidoDAO pedidos;
 
     @BeforeEach
     void abrir() {

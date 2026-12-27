@@ -5,15 +5,15 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.estoque.dominio.FaixaDoEstoque;
 
 @ApplicationScoped
 public class ConsultarDisponibilidadeActor {
 
-    private final EstoqueDAO estoque;
+    private final IEstoqueDAO estoque;
 
-    ConsultarDisponibilidadeActor(EstoqueDAO estoque) {
+    ConsultarDisponibilidadeActor(IEstoqueDAO estoque) {
         this.estoque = estoque;
     }
 

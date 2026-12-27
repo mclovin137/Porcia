@@ -20,7 +20,7 @@ import porcia.pedidos.pedido.dominio.UnidadesLevadas;
 import porcia.pedidos.pedido.dominio.Visitante;
 
 @ApplicationScoped
-public class PedidoDAO {
+public class PedidoDAO implements IPedidoDAO {
 
     private static final String COLUNAS = "select id, estado, total_centavos, validade, criado_em, resumo, frete_centavos, "
             + "(select enviado_em from aviso where pedido_id = pedido.id) from pedido ";
@@ -31,37 +31,37 @@ public class PedidoDAO {
         this.banco = banco;
     }
 
-    /**
-     * Falso se a chave já tem pedido. Quando duas chamadas chegam juntas, a segunda espera aqui a primeira terminar: se ela gravou, devolve falso; se
-     * desistiu (esgotado), a segunda segue.
-     */
+    @Override
     public boolean criar(NovoPedido n) {
         DadosDaCompra compra = n.compra();
         return banco.executar("""
                 insert into pedido (id, sessao, chave, resumo, estado, email, cenario, uf, frete_centavos, total_centavos, validade)
                 values (?, ?, ?, ?, 'RESERVADO', ?, ?, ?, ?, ?, ?)
                 on conflict on constraint pedido_unico_por_chave do nothing""", n.id(), n.sessao(), n.chave(), n.resumo(),
-                compra.email(), compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), n.freteCentavos(), n.totalCentavos(), n.validade()) == 1;
+                compra.email(), compra.cenario() == null ? null : compra.cenario().name(), compra.uf(), n.freteCentavos(), n.totalCentavos(),
+                n.validade()) == 1;
     }
 
+    @Override
     public void incluir(UUID pedido, Pedido.Item item) {
         banco.executar("insert into pedido_item (pedido_id, produto_id, nome, quantidade, preco_centavos) values (?, ?, ?, ?, ?)",
                 pedido, item.produtoId(), item.nome(), item.quantidade(), item.precoCentavos());
     }
 
-    /** Só muda se o estado ainda for um dos esperados. Entre uma confirmação e uma expiração simultâneas, uma das duas recebe falso. */
+    @Override
     public boolean mudar(UUID id, EstadoDoPedido para, EstadoDoPedido... de) {
         String esperados = String.join(",", List.of(de).stream().map(Enum::name).toList());
         return banco.executar("update pedido set estado = ?, alterado_em = now() where id = ? and estado = any (string_to_array(?, ','))",
                 para.name(), id, esperados) == 1;
     }
 
+    @Override
     public void analisar(UUID id) {
         banco.executar("update pedido set estado = 'EM_ANALISE', alterado_em = now(), proxima_consulta = now() + interval '5 seconds' "
                 + "where id = ? and estado = 'RESERVADO'", id);
     }
 
-    /** Reserva o lote por 30 segundos para quem chamou. Outra réplica pula as mesmas linhas; se esta cair, a consulta seguinte as encontra de novo. */
+    @Override
     public List<PedidoEmAberto> assumirEmAberto(int limite) {
         return banco.listar("""
                 update pedido set proxima_consulta = now() + interval '30 seconds'
@@ -72,21 +72,22 @@ public class PedidoDAO {
                         r.getBoolean(4)), limite);
     }
 
+    @Override
     public Optional<PedidoGravado> buscarPorChave(String sessao, String chave) {
         return banco.buscar(COLUNAS + "where sessao = ? and chave = ?", this::ler, sessao, chave).map(this::comItens);
     }
 
-    /** Pedido de outra sessão é tratado como inexistente. */
+    @Override
     public Optional<Pedido> buscarDaSessao(UUID id, String sessao) {
         return banco.buscar(COLUNAS + "where id = ? and sessao = ?", this::ler, id, sessao).map(this::comItens).map(PedidoGravado::pedido);
     }
 
-    /** Vale até o fim da transação. A vizinhança contém a rede, por isso uma trava basta. */
+    @Override
     public void travarVizinhanca(Visitante v) {
         banco.buscar("select 1 from pg_advisory_xact_lock(hashtextextended(?, 0))", r -> r.getInt(1), v.vizinhanca());
     }
 
-    /** O que está com o visitante e com a vizinhança agora: o que voltou ao estoque não conta. */
+    @Override
     public UnidadesLevadas unidadesLevadas(Visitante v, Duration periodo) {
         return banco.buscar("""
                 select coalesce(sum(i.quantidade) filter (where p.visitante = ?), 0), coalesce(sum(i.quantidade), 0)
@@ -96,16 +97,18 @@ public class PedidoDAO {
                 v.marca(), v.vizinhanca(), (double) periodo.toSeconds()).orElseThrow();
     }
 
+    @Override
     public void marcar(UUID pedido, Visitante v) {
         banco.executar("update pedido set visitante = ?, vizinhanca = ? where id = ?", v.marca(), v.vizinhanca(), pedido);
     }
 
+    @Override
     public int esquecerVisitantes(Duration idade) {
         return banco.executar("update pedido set visitante = null, vizinhanca = null where vizinhanca is not null "
                 + "and criado_em < now() - make_interval(secs => ?)", (double) idade.toSeconds());
     }
 
-    /** O pedido continua inteiro para a conta do estoque; só deixa de apontar para uma pessoa. O resumo sai junto: com ele daria para confirmar um palpite. */
+    @Override
     public int esquecerEmails(Duration idade) {
         return banco.executar("""
                 update pedido set email = '', resumo = ''

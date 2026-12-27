@@ -3,17 +3,17 @@ package porcia.pedidos.fila.actor;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.OptionalLong;
 import porcia.pedidos.configuracao.ConfiguracaoDaFila;
-import porcia.pedidos.fila.dao.FilaDAO;
+import porcia.pedidos.fila.dao.IFilaDAO;
 import porcia.pedidos.fila.dominio.Lugar;
 
 /** Num pico, as compras chegam ao estoque no ritmo que ele aguenta, na ordem de chegada. Perguntar muitas vezes não muda a ordem. */
 @ApplicationScoped
 public class ConsultarLugarActor {
 
-    private final FilaDAO fila;
+    private final IFilaDAO fila;
     private final ConfiguracaoDaFila configuracao;
 
-    ConsultarLugarActor(FilaDAO fila, ConfiguracaoDaFila configuracao) {
+    ConsultarLugarActor(IFilaDAO fila, ConfiguracaoDaFila configuracao) {
         this.fila = fila;
         this.configuracao = configuracao;
     }

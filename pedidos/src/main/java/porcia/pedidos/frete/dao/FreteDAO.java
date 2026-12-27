@@ -8,7 +8,7 @@ import porcia.pedidos.frete.dominio.Frete;
 
 /** A última cotação que cada sessão viu. */
 @ApplicationScoped
-public class FreteDAO {
+public class FreteDAO implements IFreteDAO {
 
     private final Banco banco;
 
@@ -16,11 +16,13 @@ public class FreteDAO {
         this.banco = banco;
     }
 
+    @Override
     public Optional<Frete> buscarValida(String sessao, String uf, String carrinho) {
         return banco.buscar("select centavos, prazo_dias, transportadora from frete_cotado where sessao = ? and uf = ? and carrinho = ? and vence_em > now()",
                 r -> new Frete(r.getLong(1), r.getInt(2), r.getString(3)), sessao, uf, carrinho);
     }
 
+    @Override
     public void guardar(String sessao, String uf, String carrinho, Frete f, Duration validade) {
         banco.executar("""
                 insert into frete_cotado (sessao, uf, carrinho, centavos, prazo_dias, transportadora, vence_em)
@@ -31,6 +33,7 @@ public class FreteDAO {
                 sessao, uf, carrinho, f.centavos(), f.prazoDias(), f.transportadora(), (double) validade.toSeconds());
     }
 
+    @Override
     public void apagarVencidos() {
         banco.executar("delete from frete_cotado where vence_em < now()");
     }

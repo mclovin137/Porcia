@@ -46,7 +46,7 @@ import porcia.pagamento.cobranca.dominio.Situacao;
 import porcia.pedidos.aviso.integracao.CorreioSmtp;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.estoque.dominio.SaldoDoEstoque;
 import porcia.pedidos.evento.actor.TratarEventoActor;
 import porcia.pedidos.evento.integracao.PublicadorDireto;
@@ -60,7 +60,7 @@ import porcia.pedidos.pedido.actor.ConciliarPedidosActor;
 import porcia.pedidos.pedido.actor.ConcluirPedidoActor;
 import porcia.pedidos.pedido.actor.ReservarPedidoActor;
 import porcia.pedidos.pedido.builder.PedidoBuilder;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.EstadoDoPedido;
 import porcia.pedidos.pedido.dominio.PedidoEmAberto;
 import porcia.pedidos.pedido.dominio.Visitante;
@@ -80,7 +80,7 @@ class CaixaTest {
     @Inject
     AtualizarCopiaActor catalogo;
     @Inject
-    EstoqueDAO estoque;
+    IEstoqueDAO estoque;
     @Inject
     ICarrinhoDAO carrinhos;
     @Inject
@@ -96,7 +96,7 @@ class CaixaTest {
     @Inject
     PedidoBuilder builder;
     @Inject
-    PedidoDAO pedidos;
+    IPedidoDAO pedidos;
     @Inject
     CobrarActor cobrar;
     @Inject

@@ -13,7 +13,7 @@ import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
 import porcia.pedidos.fila.actor.ExigirVezActor;
 import porcia.pedidos.frete.actor.CotarFreteActor;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.DadosDaCompra;
 import porcia.pedidos.pedido.dominio.NovoPedido;
 import porcia.pedidos.pedido.dominio.Pedido;
@@ -31,14 +31,14 @@ public class ReservarPedidoActor {
 
     private final ICarrinhoDAO carrinhos;
     private final ProdutoCopiaDAO produtos;
-    private final PedidoDAO pedidos;
+    private final IPedidoDAO pedidos;
     private final PedidoService service;
     private final ExigirVezActor exigirVez;
     private final CotarFreteActor cotarFrete;
     private final GravarReservaActor gravar;
     private final Duration validade;
 
-    ReservarPedidoActor(ICarrinhoDAO carrinhos, ProdutoCopiaDAO produtos, PedidoDAO pedidos, PedidoService service, ExigirVezActor exigirVez,
+    ReservarPedidoActor(ICarrinhoDAO carrinhos, ProdutoCopiaDAO produtos, IPedidoDAO pedidos, PedidoService service, ExigirVezActor exigirVez,
                         CotarFreteActor cotarFrete, GravarReservaActor gravar, @ConfigProperty(name = "porcia.reserva.validade") Duration validade) {
         this.carrinhos = carrinhos;
         this.produtos = produtos;

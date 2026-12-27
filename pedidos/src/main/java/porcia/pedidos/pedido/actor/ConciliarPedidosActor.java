@@ -5,7 +5,7 @@ import java.util.List;
 import org.jboss.logging.Logger;
 import porcia.pedidos.pagamento.dominio.PagamentoSemResposta;
 import porcia.pedidos.pagamento.integracao.IPagamento;
-import porcia.pedidos.pedido.dao.PedidoDAO;
+import porcia.pedidos.pedido.dao.IPedidoDAO;
 import porcia.pedidos.pedido.dominio.PedidoEmAberto;
 
 /** Resolve o que ficou para trás: processo que caiu no meio, pagamento sem resposta ou reserva vencida. */
@@ -15,11 +15,11 @@ public class ConciliarPedidosActor {
     private static final Logger REGISTRO = Logger.getLogger(ConciliarPedidosActor.class);
     private static final int LOTE = 50;
 
-    private final PedidoDAO pedidos;
+    private final IPedidoDAO pedidos;
     private final IPagamento pagamento;
     private final ConcluirPedidoActor concluir;
 
-    public ConciliarPedidosActor(PedidoDAO pedidos, IPagamento pagamento, ConcluirPedidoActor concluir) {
+    public ConciliarPedidosActor(IPedidoDAO pedidos, IPagamento pagamento, ConcluirPedidoActor concluir) {
         this.pedidos = pedidos;
         this.pagamento = pagamento;
         this.concluir = concluir;

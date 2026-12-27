@@ -6,7 +6,7 @@ import porcia.comum.Banco;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.pedidos.carrinho.dao.ICarrinhoDAO;
 import porcia.pedidos.carrinho.dominio.ItemCarrinho;
-import porcia.pedidos.estoque.dao.EstoqueDAO;
+import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.estoque.dominio.ConferenciaDoEstoque;
 import porcia.pedidos.pedido.builder.PedidoBuilder;
 import porcia.pedidos.pedido.dominio.DadosDaCompra;
@@ -26,7 +26,7 @@ final class Loja {
     private Loja() {
     }
 
-    static void abrir(Banco banco, AtualizarCopiaActor catalogo, EstoqueDAO estoque, int cafe, int mel) {
+    static void abrir(Banco banco, AtualizarCopiaActor catalogo, IEstoqueDAO estoque, int cafe, int mel) {
         banco.executar("delete from aviso");
         banco.executar("delete from outbox");
         banco.executar("delete from cobranca");
@@ -54,7 +54,7 @@ final class Loja {
         return new PedidoBuilder().dados(compra, true);
     }
 
-    static void conferir(EstoqueDAO estoque) {
+    static void conferir(IEstoqueDAO estoque) {
         List<ConferenciaDoEstoque> erradas = estoque.conferir().stream().filter(c -> !c.certo()).toList();
         if (!erradas.isEmpty()) {
             throw new AssertionError("a conta do estoque não fecha: " + erradas);
