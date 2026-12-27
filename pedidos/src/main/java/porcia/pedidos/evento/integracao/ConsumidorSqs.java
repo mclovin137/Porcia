@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.function.Consumer;
 import org.jboss.logging.Logger;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.Message;
@@ -19,10 +19,10 @@ public class ConsumidorSqs implements IConsumidor {
     private final SqsClient sqs;
     private final ObjectMapper json;
     private final String fila;
-    private final Consumer<Evento> tratador;
+    private final Consumer<EventoDTO> tratador;
     private volatile boolean parado;
 
-    public ConsumidorSqs(SqsClient sqs, ObjectMapper json, String fila, Consumer<Evento> tratador) {
+    public ConsumidorSqs(SqsClient sqs, ObjectMapper json, String fila, Consumer<EventoDTO> tratador) {
         this.sqs = sqs;
         this.json = json;
         this.fila = fila;
@@ -58,7 +58,7 @@ public class ConsumidorSqs implements IConsumidor {
 
     private boolean tratou(Message m) {
         try {
-            tratador.accept(json.readValue(m.body(), Evento.class));
+            tratador.accept(json.readValue(m.body(), EventoDTO.class));
             return true;
         } catch (JsonProcessingException | RuntimeException e) {
             REGISTRO.errorf(e, "mensagem %s não tratada", m.messageId());

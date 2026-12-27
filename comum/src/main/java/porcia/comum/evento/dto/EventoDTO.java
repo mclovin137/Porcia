@@ -5,5 +5,5 @@ import java.util.UUID;
 
 /** Envelope do que sai pela outbox. O {@code id} é o que permite a quem consome descartar repetição. */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record Evento(UUID id, String tipo, String corpo) {
+public record EventoDTO(UUID id, String tipo, String corpo) {
 }

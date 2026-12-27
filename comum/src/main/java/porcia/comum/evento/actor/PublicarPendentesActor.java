@@ -5,7 +5,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import porcia.comum.evento.dao.IOutboxDAO;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 import porcia.comum.evento.integracao.IPublicador;
 
 /**
@@ -39,7 +39,7 @@ public class PublicarPendentesActor {
     }
 
     private int publicarLote(IPublicador destino) {
-        List<Evento> lote = outbox.travarPendentes(LOTE);
+        List<EventoDTO> lote = outbox.travarPendentes(LOTE);
         if (!lote.isEmpty()) {
             destino.publicar(lote);
             outbox.marcarEnviados(lote);

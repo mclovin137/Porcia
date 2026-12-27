@@ -3,7 +3,7 @@ package porcia.pedidos.evento.actor;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 import porcia.comum.evento.dto.PedidoConfirmado;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.pedidos.aviso.actor.AvisarConfirmacaoActor;
@@ -23,7 +23,7 @@ public class TratarEventoActor {
         this.avisar = avisar;
     }
 
-    public void executar(Evento e) {
+    public void executar(EventoDTO e) {
         switch (e.tipo()) {
             case "ProdutoAlterado" -> atualizarCopia.executar(ler(e, ProdutoAlterado.class));
             case "PedidoConfirmado" -> avisar.executar(ler(e, PedidoConfirmado.class).pedidoId());
@@ -31,7 +31,7 @@ public class TratarEventoActor {
         }
     }
 
-    private <T> T ler(Evento e, Class<T> tipo) {
+    private <T> T ler(EventoDTO e, Class<T> tipo) {
         try {
             return json.readValue(e.corpo(), tipo);
         } catch (JsonProcessingException erro) {

@@ -20,7 +20,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import porcia.comum.Nuvem;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.comum.evento.integracao.PublicadorSqs;
 import porcia.pedidos.produto.actor.AtualizarCopiaActor;
@@ -107,7 +107,7 @@ class CarrinhoApiTest {
         SqsClient sqs = SqsClient.builder().endpointOverride(java.net.URI.create(Nuvem.endereco())).region(Region.US_EAST_1)
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(chave[0], chave[1]))).build();
         String corpo = json.writeValueAsString(new ProdutoAlterado(60, 1, "Sal", 300, 1000, 900, true));
-        new PublicadorSqs(sqs, json, "porcia-produtos").publicar(List.of(new Evento(UUID.randomUUID(), "ProdutoAlterado", corpo)));
+        new PublicadorSqs(sqs, json, "porcia-produtos").publicar(List.of(new EventoDTO(UUID.randomUUID(), "ProdutoAlterado", corpo)));
         long limite = System.nanoTime() + 15_000_000_000L;
         while (copia.buscar(List.of(60L)).isEmpty() && System.nanoTime() < limite) {
             Thread.sleep(100);
@@ -128,7 +128,7 @@ class CarrinhoApiTest {
 
     @Test
     void entradaInternaExigeToken() throws Exception {
-        String corpo = json.writeValueAsString(List.of(new Evento(UUID.randomUUID(), "ProdutoAlterado",
+        String corpo = json.writeValueAsString(List.of(new EventoDTO(UUID.randomUUID(), "ProdutoAlterado",
                 json.writeValueAsString(new ProdutoAlterado(70, 1, "Aveia", 700, 500, 900, true)))));
         given().contentType("application/json").body(corpo).post("/interno/eventos").then().statusCode(401);
         given().header("Authorization", "Bearer token-de-teste-da-administracao").contentType("application/json").body(corpo).post("/interno/eventos").then()

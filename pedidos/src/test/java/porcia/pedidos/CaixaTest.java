@@ -39,7 +39,7 @@ import porcia.comum.Nuvem;
 import porcia.comum.evento.actor.PublicarPendentesActor;
 import porcia.comum.evento.builder.EventoBuilder;
 import porcia.comum.evento.dao.IOutboxDAO;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 import porcia.pagamento.cobranca.actor.CobrarActor;
 import porcia.pagamento.cobranca.dominio.Cenario;
 import porcia.pagamento.cobranca.dominio.Situacao;
@@ -154,7 +154,7 @@ class CaixaTest {
     void aprovadoConfirmaVendeEEnviaUmEmailMesmoComEventoRepetido() {
         PedidoDTO p = comprar.executar(Loja.VISITANTE, sessao, "chave-1234", compra(null)).pedido();
         conferir(EstadoDoPedido.CONFIRMADO, p.id(), 9, 1);
-        List<Evento> eventos = new ArrayList<>();
+        List<EventoDTO> eventos = new ArrayList<>();
         assertEquals(1, publicarPendentes.executar(eventos::addAll));
         tratar.executar(eventos.get(0));
         tratar.executar(eventos.get(0));

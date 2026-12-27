@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.UUID;
 import porcia.comum.Banco;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 
 /** Eventos gravados na mesma transação da mudança que os causou. */
 @ApplicationScoped
@@ -17,19 +17,19 @@ public class OutboxDAO implements IOutboxDAO {
     }
 
     @Override
-    public void gravar(Evento evento) {
+    public void gravar(EventoDTO evento) {
         banco.executar("insert into outbox (id, tipo, corpo) values (?, ?, ?)", evento.id(), evento.tipo(), evento.corpo());
     }
 
     @Override
-    public List<Evento> travarPendentes(int limite) {
+    public List<EventoDTO> travarPendentes(int limite) {
         return banco.listar("select id, tipo, corpo from outbox where enviado_em is null order by sequencia limit ? for update skip locked",
-                r -> new Evento(r.getObject(1, UUID.class), r.getString(2), r.getString(3)), limite);
+                r -> new EventoDTO(r.getObject(1, UUID.class), r.getString(2), r.getString(3)), limite);
     }
 
     @Override
-    public void marcarEnviados(List<Evento> eventos) {
-        banco.executar("update outbox set enviado_em = now() where id = any (?)", (Object) eventos.stream().map(Evento::id).toArray(UUID[]::new));
+    public void marcarEnviados(List<EventoDTO> eventos) {
+        banco.executar("update outbox set enviado_em = now() where id = any (?)", (Object) eventos.stream().map(EventoDTO::id).toArray(UUID[]::new));
     }
 
     @Override

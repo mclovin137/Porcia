@@ -6,7 +6,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.QueryParam;
 import porcia.pedidos.frete.actor.CotarFreteDoCarrinhoActor;
-import porcia.pedidos.frete.dto.FormatoDaUf;
+import porcia.pedidos.frete.helper.UfHelper;
 import porcia.pedidos.frete.dto.FreteDTO;
 import porcia.pedidos.sessao.rest.ComSessao;
 import porcia.pedidos.sessao.rest.Sessao;
@@ -24,7 +24,7 @@ class FreteREST {
     }
 
     @GET
-    public FreteDTO cotar(@QueryParam("uf") @NotNull @Pattern(regexp = FormatoDaUf.REGEX) String uf) {
+    public FreteDTO cotar(@QueryParam("uf") @NotNull @Pattern(regexp = UfHelper.REGEX) String uf) {
         return cotar.executar(sessao.id(), uf);
     }
 }

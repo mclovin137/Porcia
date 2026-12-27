@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.SendMessageBatchRequestEntry;
 
@@ -23,9 +23,9 @@ public class PublicadorSqs implements IPublicador {
 
     /** A fila recebe no máximo dez mensagens por chamada, que é também o tamanho do lote da outbox. */
     @Override
-    public void publicar(List<Evento> eventos) {
+    public void publicar(List<EventoDTO> eventos) {
         List<SendMessageBatchRequestEntry> entradas = new ArrayList<>();
-        for (Evento e : eventos) {
+        for (EventoDTO e : eventos) {
             entradas.add(SendMessageBatchRequestEntry.builder().id(e.id().toString()).messageBody(texto(e)).build());
         }
         var resposta = sqs.sendMessageBatch(r -> r.queueUrl(url()).entries(entradas));
@@ -42,7 +42,7 @@ public class PublicadorSqs implements IPublicador {
         return url;
     }
 
-    private String texto(Evento e) {
+    private String texto(EventoDTO e) {
         try {
             return json.writeValueAsString(e);
         } catch (JsonProcessingException erro) {

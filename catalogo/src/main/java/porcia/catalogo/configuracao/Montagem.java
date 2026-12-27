@@ -11,7 +11,7 @@ import porcia.catalogo.foto.integracao.ArmazemDeFotosEstaticas;
 import porcia.catalogo.foto.integracao.ArmazemDeFotosS3;
 import porcia.catalogo.foto.integracao.IArmazemDeFotos;
 import porcia.comum.ErroDTO;
-import porcia.comum.evento.dto.Evento;
+import porcia.comum.evento.dto.EventoDTO;
 import porcia.comum.evento.dto.ProdutoAlterado;
 import porcia.comum.evento.integracao.IPublicador;
 import porcia.comum.evento.integracao.PublicadorSqs;
@@ -26,7 +26,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 
 /** Liga cada interface à implementação escolhida em {@code porcia.fotos.origem} e {@code porcia.eventos.destino}. */
 // A fábrica de TLS só aparece no endereço do banco, por nome: sem isto o binário nativo não a encontra.
-@RegisterForReflection(targets = {Evento.class, ProdutoAlterado.class, ErroDTO.class}, classNames = "org.postgresql.ssl.DefaultJavaSSLFactory")
+@RegisterForReflection(targets = {EventoDTO.class, ProdutoAlterado.class, ErroDTO.class}, classNames = "org.postgresql.ssl.DefaultJavaSSLFactory")
 class Montagem {
 
     private static final S3Configuration POR_CAMINHO = S3Configuration.builder().pathStyleAccessEnabled(true).build();
