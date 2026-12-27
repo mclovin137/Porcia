@@ -1,8 +1,10 @@
 package porcia.pedidos.estoque.rest;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -48,7 +50,7 @@ class EstoqueREST {
     @GET
     @Path("/admin/conferencia")
     @Administracao
-    public ConferenciaDTO conferir() {
-        return conferir.executar();
+    public ConferenciaDTO conferir(@QueryParam("depois") @DefaultValue("0") @Min(0) long depois) {
+        return conferir.executar(depois);
     }
 }

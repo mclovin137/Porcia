@@ -3,6 +3,8 @@ package porcia.pedidos;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -11,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.ResourceArg;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -90,6 +93,22 @@ class CheckoutTest {
     }
 
     /** O critério da etapa: 500 compras simultâneas de 50 itens, metade com os produtos em ordem trocada no carrinho. */
+    /** O erro está na segunda página, e a primeira já avisa. */
+    @Test
+    void conferenciaVemEmPaginasEAContaValeParaTodas() {
+        banco.executar("insert into estoque (produto_id, inicial, disponivel) select 1000 + n, 1, 1 from generate_series(1, 500) n");
+        banco.executar("update estoque set disponivel = 0, reservado = 1 where produto_id = 1500");
+        int proximo = conferencia(0).statusCode(200).body("produtos", hasSize(500)).body("certo", equalTo(false)).extract().path("proximo");
+        assertEquals(1498, proximo);
+        conferencia(proximo).body("produtos.produtoId", equalTo(List.of(1499, 1500))).body("produtos.certo", equalTo(List.of(true, false)))
+                .body("proximo", nullValue());
+        conferencia(-1).statusCode(400);
+    }
+
+    private static ValidatableResponse conferencia(int depois) {
+        return given().header("Authorization", "Bearer token-de-teste-da-administracao").queryParam("depois", depois).get("/api/v1/admin/conferencia").then();
+    }
+
     @Test
     void quinhentasComprasDeCinquentaItensVendemCinquenta() throws Exception {
         List<String> sessoes = new ArrayList<>();
@@ -114,8 +133,8 @@ class CheckoutTest {
         }
         assertEquals(50, criados);
         assertEquals(450, esgotados, "toda recusa é um 'esgotado', nunca um erro 500");
-        assertEquals(new ConferenciaDoEstoque(new SaldoDoEstoque(Loja.CAFE, 50, 0, 0, 50), 0, 50, true), estoque.conferir().get(0));
-        assertEquals(new ConferenciaDoEstoque(new SaldoDoEstoque(Loja.MEL, 50, 0, 0, 50), 0, 50, true), estoque.conferir().get(1));
+        assertEquals(new ConferenciaDoEstoque(new SaldoDoEstoque(Loja.CAFE, 50, 0, 0, 50), 0, 50, true), estoque.conferir(0, 500).get(0));
+        assertEquals(new ConferenciaDoEstoque(new SaldoDoEstoque(Loja.MEL, 50, 0, 0, 50), 0, 50, true), estoque.conferir(0, 500).get(1));
         assertEquals(0, banco.buscar("select deadlocks from pg_stat_database where datname = current_database()", r -> r.getInt(1)).orElseThrow());
     }
 
@@ -131,7 +150,7 @@ class CheckoutTest {
         }
         assertEquals(1, ids.size());
         assertEquals(1, novos);
-        assertEquals(2, estoque.conferir().get(0).saldo().vendido());
+        assertEquals(2, estoque.conferir(0, 500).get(0).saldo().vendido());
         assertTrue(carrinhos.ler(sessao).isEmpty());
     }
 
@@ -161,7 +180,7 @@ class CheckoutTest {
         long total = 3L * Loja.PRECO_CAFE + Loja.PRECO_MEL;
         ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(Loja.VISITANTE, sessao, CHAVE, Loja.compra(total)));
         assertEquals("ESGOTADO", e.codigo());
-        assertEquals(0, estoque.conferir().get(0).saldo().reservado());
+        assertEquals(0, estoque.conferir(0, 500).get(0).saldo().reservado());
         assertEquals(2, carrinhos.ler(sessao).size());
         estoque.definirInicial(Loja.MEL, 1);
         assertTrue(comprar.executar(Loja.VISITANTE, sessao, CHAVE, Loja.compra(total)).novo());

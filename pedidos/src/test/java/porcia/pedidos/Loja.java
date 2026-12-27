@@ -55,7 +55,7 @@ final class Loja {
     }
 
     static void conferir(IEstoqueDAO estoque) {
-        List<ConferenciaDoEstoque> erradas = estoque.conferir().stream().filter(c -> !c.certo()).toList();
+        List<ConferenciaDoEstoque> erradas = estoque.conferir(0, 500).stream().filter(c -> !c.certo()).toList();
         if (!erradas.isEmpty()) {
             throw new AssertionError("a conta do estoque não fecha: " + erradas);
         }

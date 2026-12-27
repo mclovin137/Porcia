@@ -21,5 +21,9 @@ public interface IEstoqueDAO {
 
     Map<Long, Integer> disponiveis(List<Long> produtos);
 
-    List<ConferenciaDoEstoque> conferir();
+    /** Uma página da conferência, na ordem do id. {@code depoisDe} é o último id já visto; zero começa do início. */
+    List<ConferenciaDoEstoque> conferir(long depoisDe, int limite);
+
+    /** Verdadeiro se a conta fecha em todos os produtos, não só numa página. */
+    boolean contaFecha();
 }

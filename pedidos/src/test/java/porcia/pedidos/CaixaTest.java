@@ -144,7 +144,7 @@ class CaixaTest {
 
     private void conferir(EstadoDoPedido esperado, UUID id, int disponivel, int vendido) {
         assertEquals(esperado, estado(id));
-        SaldoDoEstoque c = estoque.conferir().get(0).saldo();
+        SaldoDoEstoque c = estoque.conferir(0, 500).get(0).saldo();
         assertEquals(disponivel, c.disponivel());
         assertEquals(vendido, c.vendido());
         Loja.conferir(estoque);
@@ -265,7 +265,7 @@ class CaixaTest {
             }
         }
         assertEquals(8, total);
-        assertEquals(8, estoque.conferir().get(0).saldo().vendido());
+        assertEquals(8, estoque.conferir(0, 500).get(0).saldo().vendido());
         assertEquals(8, banco.buscar("select count(*) from outbox", r -> r.getInt(1)).orElseThrow());
         Loja.conferir(estoque);
     }
@@ -279,7 +279,7 @@ class CaixaTest {
         chegarAHora(true);
         assertDoesNotThrow(outra::executar);
         assertEquals(EstadoDoPedido.RESERVADO, estado(id));
-        assertEquals(1, estoque.conferir().get(0).saldo().reservado());
+        assertEquals(1, estoque.conferir(0, 500).get(0).saldo().reservado());
     }
 
     @Test

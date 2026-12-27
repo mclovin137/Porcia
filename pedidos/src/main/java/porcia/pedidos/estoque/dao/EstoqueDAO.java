@@ -66,11 +66,16 @@ public class EstoqueDAO implements IEstoqueDAO {
     }
 
     @Override
-    public List<ConferenciaDoEstoque> conferir() {
+    public List<ConferenciaDoEstoque> conferir(long depoisDe, int limite) {
         return banco.listar("""
                 select produto_id, inicial, disponivel, reservado, vendido, reservado_nos_pedidos, vendido_nos_pedidos, certo
-                  from conferencia order by produto_id""",
-                r -> new ConferenciaDoEstoque(lerSaldo(r), r.getLong(6), r.getLong(7), r.getBoolean(8)));
+                  from conferencia where produto_id > ? order by produto_id limit ?""",
+                r -> new ConferenciaDoEstoque(lerSaldo(r), r.getLong(6), r.getLong(7), r.getBoolean(8)), depoisDe, limite);
+    }
+
+    @Override
+    public boolean contaFecha() {
+        return banco.buscar("select coalesce(bool_and(certo), true) from conferencia", r -> r.getBoolean(1)).orElseThrow();
     }
 
     private static SaldoDoEstoque lerSaldo(ResultSet r) throws SQLException {

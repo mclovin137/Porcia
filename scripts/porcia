@@ -119,12 +119,18 @@ case "${1:-}" in
   painel) helm upgrade --install painel infra/helm/painel -n porcia-painel --create-namespace --wait --timeout 6m > /dev/null && echo "Painel: http://painel.localhost:8080" ;;
   argo) exigir kubectl curl; argo "${2:-}" ;;
   conferir)
-    curl -fsS -H "Authorization: Bearer $(segredo "$LOJA" porcia-administracao token)" http://porcia.localhost:8080/api/v1/admin/conferencia | python3 -c '
+    admin=$(segredo "$LOJA" porcia-administracao token); depois=0; resultado=0
+    while [ "$depois" != fim ]; do
+      pagina=$(curl -fsS -H "Authorization: Bearer $admin" "http://porcia.localhost:8080/api/v1/admin/conferencia?depois=$depois")
+      python3 -c '
 import json, sys
 r = json.load(sys.stdin)
 for p in r["produtos"]:
     print("{produtoId:>4}  inicial {inicial:>6} = disponível {disponivel:>6} + reservado {reservado:>5} + vendido {vendido:>6}  {0}".format("ok" if p["certo"] else "ERRADO", **p))
-sys.exit(0 if r["certo"] else 1)' ;;
+sys.exit(0 if r["certo"] else 1)' <<< "$pagina" || resultado=1
+      depois=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["proximo"] or "fim")' <<< "$pagina")
+    done
+    exit "$resultado" ;;
   estado) kubectl get pods,hpa -n "$LOJA"; kubectl get pods -n "$APOIO" ;;
   token) segredo "$LOJA" porcia-administracao token ;;
   derrubar) k3d cluster delete porcia ;;

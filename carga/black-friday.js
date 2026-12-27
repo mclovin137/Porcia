@@ -1,7 +1,7 @@
 // A promoção: gente navegando com pausa de 5 s entre páginas e compras em ritmo constante, parte delas disputando os últimos 50 itens.
 // Uso: scripts/carga.sh (prepara o token, grava as amostras e gera o relatório).
 import { sleep } from 'k6';
-import { administrar, comprar, HOSTS, navegar, produtos } from './loja.js';
+import { administrar, comprar, conferencia, HOSTS, navegar, produtos } from './loja.js';
 
 const USUARIOS = Number(__ENV.USUARIOS || 2000);
 const COMPRAS = Number(__ENV.COMPRAS || 200);
@@ -34,7 +34,7 @@ export const options = {
 export function setup() {
   const lista = produtos().map((p) => p.id);
   const contas = {};
-  administrar('GET', '/api/v1/admin/conferencia').produtos.forEach((p) => { contas[p.produtoId] = p.reservado + p.vendido; });
+  conferencia().produtos.forEach((p) => { contas[p.produtoId] = p.reservado + p.vendido; });
   lista.forEach((id, i) => administrar('PUT', `/api/v1/admin/estoque/${id}`, { inicial: (contas[id] || 0) + (i === 0 ? DISPUTADO : 200000) }));
   return { disputado: lista[0], fartos: lista.slice(1), antes: contas[lista[0]] || 0 };
 }
@@ -54,7 +54,7 @@ export function comprador({ disputado, fartos }) {
 export function teardown({ disputado, antes }) {
   let conta;
   for (let i = 0; i < 30; i++) {
-    conta = administrar('GET', '/api/v1/admin/conferencia');
+    conta = conferencia();
     if (conta.produtos.every((p) => p.reservado === 0)) break;
     sleep(2);
   }

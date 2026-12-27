@@ -14,8 +14,9 @@ public class EstoqueBuilder {
         return new SaldoDoEstoqueDTO(s.produtoId(), s.inicial(), s.disponivel(), s.reservado(), s.vendido());
     }
 
-    public ConferenciaDTO resposta(List<ConferenciaDoEstoque> linhas) {
-        return new ConferenciaDTO(linhas.stream().allMatch(ConferenciaDoEstoque::certo), linhas.stream().map(EstoqueBuilder::linha).toList());
+    public ConferenciaDTO resposta(boolean certo, List<ConferenciaDoEstoque> linhas, int porPagina) {
+        Long proximo = linhas.size() < porPagina ? null : Long.valueOf(linhas.get(linhas.size() - 1).saldo().produtoId());
+        return new ConferenciaDTO(certo, linhas.stream().map(EstoqueBuilder::linha).toList(), proximo);
     }
 
     private static ConferenciaDTO.Produto linha(ConferenciaDoEstoque c) {

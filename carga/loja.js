@@ -30,6 +30,17 @@ export function administrar(metodo, caminho, corpo) {
   return r.json();
 }
 
+/** A conferência do estoque inteira, juntando as páginas. */
+export function conferencia() {
+  let pagina = administrar('GET', '/api/v1/admin/conferencia');
+  const { certo, produtos: todos } = pagina;
+  while (pagina.proximo) {
+    pagina = administrar('GET', `/api/v1/admin/conferencia?depois=${pagina.proximo}`);
+    todos.push(...pagina.produtos);
+  }
+  return { certo, produtos: todos };
+}
+
 /** Uma pessoa vendo a loja: a lista ou uma busca, e a disponibilidade do que apareceu. */
 export function navegar() {
   const termo = Math.random() < 0.3 ? ['acucar', 'cafe', 'mel', 'doce'][Math.floor(Math.random() * 4)] : '';

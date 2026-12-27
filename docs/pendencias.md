@@ -13,6 +13,7 @@ Atualizado em 25/12/2026.
 | Argo CD pelo `main` | Depois da primeira versão, rodar `scripts/porcia argo`. Exige os pacotes do GHCR públicos | Entrega contínua no cluster |
 | Chave raiz do emulador | O Floci aceita `test`/`test`, que ignora as políticas de `infra/aws/politicas`. Só existe no ambiente local e dentro do cluster. Não achei como trocá-la: aceitar o risco com prazo ou pedir outra saída | Achado B5 da revisão de segurança |
 | Contas do Neon, Render e Cloudflare | [publicacao.md](publicacao.md) | URL pública, que fecha a etapa 0 |
+| Busca da vitrine | Autorizar `create extension pg_trgm` no Neon e no cluster. Medido com 50 mil produtos: a página sem busca lê 25 linhas pelo índice; a busca por um termo raro lê a tabela inteira, em 5 ms | BE-09 completo |
 | Carga cheia | No notebook: `scripts/porcia subir --nativo` e `scripts/carga.sh` | Fecha a etapa 6 |
 | Ariel no ar | [PRD do frete](prd/etapa-7-frete.md) | Fecha a etapa 7 |
 

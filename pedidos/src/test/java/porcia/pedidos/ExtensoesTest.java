@@ -152,7 +152,7 @@ class ExtensoesTest {
         filaCom(0);
         ErroNegocio e = assertThrows(ErroNegocio.class, () -> comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 3800)));
         assertEquals(MotivoDaRecusa.MUITAS_CHAMADAS, e.motivo());
-        assertEquals(0, estoque.conferir().get(0).saldo().reservado());
+        assertEquals(0, estoque.conferir(0, 500).get(0).saldo().reservado());
         banco.executar("update fila_ritmo set medido_em = now() - interval '1 second'");
         assertTrue(comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 3800)).novo());
         assertFalse(comprar.executar(Loja.VISITANTE, sessao, "chave-1234", para("MG", 3800)).novo(), "repetir a compra não pede outra vez");

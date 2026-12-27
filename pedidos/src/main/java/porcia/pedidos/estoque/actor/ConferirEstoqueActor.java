@@ -9,6 +9,8 @@ import porcia.pedidos.estoque.dto.ConferenciaDTO;
 @ApplicationScoped
 public class ConferirEstoqueActor {
 
+    public static final int POR_PAGINA = 500;
+
     private final IEstoqueDAO estoque;
     private final EstoqueBuilder builder;
 
@@ -17,7 +19,7 @@ public class ConferirEstoqueActor {
         this.builder = builder;
     }
 
-    public ConferenciaDTO executar() {
-        return builder.resposta(estoque.conferir());
+    public ConferenciaDTO executar(long depoisDe) {
+        return builder.resposta(estoque.contaFecha(), estoque.conferir(depoisDe, POR_PAGINA), POR_PAGINA);
     }
 }

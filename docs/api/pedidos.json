@@ -58,6 +58,10 @@
             "items" : {
               "$ref" : "#/components/schemas/Produto"
             }
+          },
+          "proximo" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -316,6 +320,16 @@
   "paths" : {
     "/api/v1/admin/conferencia" : {
       "get" : {
+        "parameters" : [ {
+          "name" : "depois",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0,
+            "default" : 0
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
