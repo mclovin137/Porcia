@@ -10,6 +10,7 @@ Manifest e Dockerfile são a fonte de versão.
 | AWS SDK 2 | pela plataforma do Quarkus | S3, SQS e DynamoDB. Clientes montados em `Montagem.java`, sem a configuração da extensão |
 | SmallRye Fault Tolerance | pela plataforma | Prazo, nova tentativa e disjuntor do pagamento |
 | Hibernate Validator, Mailer, Micrometer | pela plataforma | Validação da entrada, e-mail de confirmação e métricas |
+| SmallRye OpenAPI, Swagger UI | pela plataforma | Contrato em `docs/api`, conferido por teste. Desligados em produção |
 | Flyway, PostgreSQL JDBC | pela plataforma | Migrações e SQL direto, sem ORM |
 | Imagens base | `infra/imagens/*.Dockerfile`, por digest | Temurin 21, Quarkus micro e nginx sem root |
 

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import porcia.pedidos.estoque.dao.IEstoqueDAO;
 import porcia.pedidos.estoque.dominio.FaixaDoEstoque;
+import porcia.pedidos.estoque.dto.DisponibilidadeDTO;
 
 @ApplicationScoped
 public class ConsultarDisponibilidadeActor {
@@ -19,8 +20,8 @@ public class ConsultarDisponibilidadeActor {
 
     /** Um segundo de cache: a página consulta muito e a palavra final é sempre a da reserva. */
     @CacheResult(cacheName = "disponibilidade")
-    public Map<Long, String> executar(List<Long> produtosEmOrdem) {
-        return estoque.disponiveis(produtosEmOrdem).entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, e -> FaixaDoEstoque.de(e.getValue()).name()));
+    public DisponibilidadeDTO executar(List<Long> produtosEmOrdem) {
+        return new DisponibilidadeDTO(estoque.disponiveis(produtosEmOrdem).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> FaixaDoEstoque.de(e.getValue()).name())));
     }
 }

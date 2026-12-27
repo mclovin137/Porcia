@@ -1,0 +1,762 @@
+{
+  "openapi" : "3.1.0",
+  "components" : {
+    "schemas" : {
+      "CarrinhoDTO" : {
+        "type" : "object",
+        "properties" : {
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LinhaDoCarrinhoDTO"
+            }
+          },
+          "totalCentavos" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pedeFrete" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Cenario" : {
+        "type" : "string",
+        "enum" : [ "APROVAR", "RECUSAR", "DEMORAR" ]
+      },
+      "CompraDTO" : {
+        "type" : "object",
+        "required" : [ "email" ],
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "pattern" : "\\S",
+            "maxLength" : 200
+          },
+          "totalCentavos" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "cenario" : {
+            "$ref" : "#/components/schemas/Cenario"
+          },
+          "uf" : {
+            "type" : "string",
+            "pattern" : "A[CLMP]|BA|CE|DF|ES|GO|M[AGST]|P[ABEIR]|R[JNORS]|S[CEP]|TO"
+          }
+        }
+      },
+      "ConferenciaDTO" : {
+        "type" : "object",
+        "properties" : {
+          "certo" : {
+            "type" : "boolean"
+          },
+          "produtos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Produto"
+            }
+          }
+        }
+      },
+      "DisponibilidadeDTO" : {
+        "type" : "object",
+        "additionalProperties" : {
+          "type" : "string"
+        }
+      },
+      "EstadoDoPedido" : {
+        "type" : "string",
+        "enum" : [ "RESERVADO", "EM_ANALISE", "CONFIRMADO", "RECUSADO", "EXPIRADO" ]
+      },
+      "EstoqueInicialDTO" : {
+        "type" : "object",
+        "properties" : {
+          "inicial" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0
+          }
+        }
+      },
+      "EventoDTO" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "corpo" : {
+            "type" : "string"
+          }
+        }
+      },
+      "FreteDTO" : {
+        "type" : "object",
+        "properties" : {
+          "centavos" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "prazoDias" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "transportadora" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Instant" : {
+        "type" : "string",
+        "format" : "date-time",
+        "examples" : [ "2022-03-10T16:15:50Z" ]
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "produtoId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "quantidade" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "precoCentavos" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "LinhaDoCarrinhoDTO" : {
+        "type" : "object",
+        "properties" : {
+          "produtoId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "quantidade" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "precoCentavos" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "precoAnterior" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "aVenda" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "LugarDTO" : {
+        "type" : "object",
+        "properties" : {
+          "liberado" : {
+            "type" : "boolean"
+          },
+          "posicao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "esperaSegundos" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "PedidoDTO" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoDoPedido"
+          },
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          },
+          "freteCentavos" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCentavos" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "validade" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "criadoEm" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "avisadoEm" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        }
+      },
+      "Produto" : {
+        "type" : "object",
+        "properties" : {
+          "produtoId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inicial" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "disponivel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reservado" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "vendido" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reservadoNosPedidos" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vendidoNosPedidos" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "certo" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "QuantidadeDTO" : {
+        "type" : "object",
+        "properties" : {
+          "quantidade" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10,
+            "minimum" : 1
+          }
+        }
+      },
+      "SaldoDoEstoqueDTO" : {
+        "type" : "object",
+        "properties" : {
+          "produtoId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inicial" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "disponivel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reservado" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "vendido" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "UUID" : {
+        "type" : "string",
+        "format" : "uuid",
+        "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
+      },
+      "ErroDTO" : {
+        "type" : "object",
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "mensagem" : {
+            "type" : "string"
+          },
+          "detalhe" : {
+            "type" : "object"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "token" : {
+        "type" : "http",
+        "scheme" : "bearer"
+      }
+    }
+  },
+  "paths" : {
+    "/api/v1/admin/conferencia" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConferenciaDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Conferir",
+        "tags" : [ "Estoque REST" ],
+        "security" : [ {
+          "token" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/estoque/{produto}" : {
+      "put" : {
+        "parameters" : [ {
+          "name" : "produto",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EstoqueInicialDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaldoDoEstoqueDTO"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Definir",
+        "tags" : [ "Estoque REST" ],
+        "security" : [ {
+          "token" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/carrinho" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CarrinhoDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Ver",
+        "tags" : [ "Carrinho REST" ]
+      }
+    },
+    "/api/v1/carrinho/itens/{produto}" : {
+      "delete" : {
+        "parameters" : [ {
+          "name" : "produto",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CarrinhoDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Remover",
+        "tags" : [ "Carrinho REST" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "name" : "produto",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuantidadeDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CarrinhoDTO"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Definir",
+        "tags" : [ "Carrinho REST" ]
+      }
+    },
+    "/api/v1/disponibilidade" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "produto",
+          "in" : "query",
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "minItems" : 1,
+            "maxItems" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DisponibilidadeDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Disponibilidade",
+        "tags" : [ "Estoque REST" ]
+      }
+    },
+    "/api/v1/fila" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LugarDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Entrar",
+        "tags" : [ "Fila REST" ]
+      }
+    },
+    "/api/v1/frete" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "uf",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "pattern" : "A[CLMP]|BA|CE|DF|ES|GO|M[AGST]|P[ABEIR]|R[JNORS]|S[CEP]|TO"
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FreteDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Cotar",
+        "tags" : [ "Frete REST" ]
+      }
+    },
+    "/api/v1/pedidos" : {
+      "post" : {
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_-]{8,64}"
+          },
+          "required" : true
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompraDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Pedido criado",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PedidoDTO"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "A chave já tinha este pedido",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PedidoDTO"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Comprar",
+        "tags" : [ "Pedido REST" ]
+      }
+    },
+    "/api/v1/pedidos/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PedidoDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Ver",
+        "tags" : [ "Pedido REST" ]
+      }
+    },
+    "/interno/eventos" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "$ref" : "#/components/schemas/EventoDTO"
+                },
+                "maxItems" : 10
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Eventos tratados"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Receber",
+        "tags" : [ "Evento REST" ],
+        "security" : [ {
+          "token" : [ ]
+        } ]
+      }
+    }
+  },
+  "info" : {
+    "title" : "Pórcia: pedidos",
+    "version" : "1"
+  }
+}

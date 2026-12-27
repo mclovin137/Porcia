@@ -1,0 +1,12 @@
+{
+  "versao": 1,
+  "java": ["catalogo/src/main/java", "pedidos/src/main/java", "pagamento/src/main/java", "comum/src/main/java", "pagamento-falso/src/main/java"],
+  "migracoes": ["catalogo/src/main/resources/db/migration", "pedidos/src/main/resources/db/migration", "pagamento-falso/src/main/resources/db/pagamento"],
+  "openapi": ["docs/api/catalogo.json", "docs/api/pedidos.json", "docs/api/pagamento.json"],
+  "rotas_livres": ["/interno"],
+  "pastas_livres": ["comum", "configuracao"],
+  "excecoes": [
+    {"regra": "BE-02", "alvo": "ProdutoAlterado", "motivo": "O nome da classe é o tipo gravado na outbox e lido pelo outro serviço (decisão 0010)"},
+    {"regra": "BE-02", "alvo": "PedidoConfirmado", "motivo": "O nome da classe é o tipo gravado na outbox e lido pelo outro serviço (decisão 0010)"}
+  ]
+}

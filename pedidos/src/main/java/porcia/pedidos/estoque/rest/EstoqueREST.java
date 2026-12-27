@@ -9,12 +9,12 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.QueryParam;
 import java.util.List;
-import java.util.Map;
 import porcia.comum.Administracao;
 import porcia.pedidos.estoque.actor.ConferirEstoqueActor;
 import porcia.pedidos.estoque.actor.ConsultarDisponibilidadeActor;
 import porcia.pedidos.estoque.actor.DefinirEstoqueActor;
 import porcia.pedidos.estoque.dto.ConferenciaDTO;
+import porcia.pedidos.estoque.dto.DisponibilidadeDTO;
 import porcia.pedidos.estoque.dto.EstoqueInicialDTO;
 import porcia.pedidos.estoque.dto.SaldoDoEstoqueDTO;
 
@@ -34,7 +34,7 @@ class EstoqueREST {
     /** Produto sem estoque cadastrado não aparece na resposta; a loja o mostra como esgotado. */
     @GET
     @Path("/disponibilidade")
-    public Map<Long, String> disponibilidade(@QueryParam("produto") @Size(min = 1, max = 50) List<Long> produtos) {
+    public DisponibilidadeDTO disponibilidade(@QueryParam("produto") @Size(min = 1, max = 50) List<Long> produtos) {
         return consultar.executar(produtos.stream().distinct().sorted().toList());
     }
 

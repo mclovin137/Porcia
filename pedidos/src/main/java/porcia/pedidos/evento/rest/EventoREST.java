@@ -8,6 +8,7 @@ import jakarta.ws.rs.Path;
 import java.util.List;
 import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import porcia.comum.Segredo;
 import porcia.comum.evento.dto.EventoDTO;
 import porcia.pedidos.evento.actor.TratarEventoActor;
@@ -25,6 +26,7 @@ class EventoREST {
     }
 
     @POST
+    @APIResponse(responseCode = "204", description = "Eventos tratados")
     public void receber(@HeaderParam("Authorization") String autorizacao, @NotNull @Size(max = 10) List<@NotNull EventoDTO> eventos) {
         segredo.exigir(autorizacao);
         eventos.forEach(tratar::executar);

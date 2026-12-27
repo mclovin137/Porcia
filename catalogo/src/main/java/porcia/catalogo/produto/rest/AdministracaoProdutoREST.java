@@ -6,6 +6,9 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.jboss.resteasy.reactive.ResponseStatus;
 import porcia.catalogo.produto.actor.AlterarProdutoActor;
 import porcia.catalogo.produto.actor.CriarProdutoActor;
@@ -30,6 +33,8 @@ class AdministracaoProdutoREST {
 
     @POST
     @ResponseStatus(201)
+    @APIResponse(responseCode = "201", description = "Produto criado",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProdutoDTO.class)))
     public ProdutoDTO criar(@Valid @NotNull CadastroProdutoDTO cadastro) {
         return criar.executar(cadastro);
     }

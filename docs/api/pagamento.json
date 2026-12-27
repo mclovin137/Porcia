@@ -1,0 +1,152 @@
+{
+  "openapi" : "3.1.0",
+  "components" : {
+    "schemas" : {
+      "Cenario" : {
+        "type" : "string",
+        "enum" : [ "APROVAR", "RECUSAR", "DEMORAR" ]
+      },
+      "PedidoDeCobrancaDTO" : {
+        "type" : "object",
+        "properties" : {
+          "valorCentavos" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "cenario" : {
+            "$ref" : "#/components/schemas/Cenario"
+          }
+        }
+      },
+      "Situacao" : {
+        "type" : "string",
+        "enum" : [ "APROVADA", "RECUSADA", "CANCELADA" ]
+      },
+      "SituacaoDaCobrancaDTO" : {
+        "type" : "object",
+        "properties" : {
+          "situacao" : {
+            "$ref" : "#/components/schemas/Situacao"
+          }
+        }
+      },
+      "UUID" : {
+        "type" : "string",
+        "format" : "uuid",
+        "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
+      },
+      "ErroDTO" : {
+        "type" : "object",
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "mensagem" : {
+            "type" : "string"
+          },
+          "detalhe" : {
+            "type" : "object"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "token" : {
+        "type" : "http",
+        "scheme" : "bearer"
+      }
+    }
+  },
+  "paths" : {
+    "/api/v1/cobrancas/{pedido}" : {
+      "post" : {
+        "parameters" : [ {
+          "name" : "pedido",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PedidoDeCobrancaDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SituacaoDaCobrancaDTO"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Cobrar",
+        "tags" : [ "Cobranca REST" ]
+      }
+    },
+    "/api/v1/cobrancas/{pedido}/cancelamento" : {
+      "post" : {
+        "parameters" : [ {
+          "name" : "pedido",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SituacaoDaCobrancaDTO"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Recusa, com um código estável",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErroDTO"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Cancelar",
+        "tags" : [ "Cobranca REST" ]
+      }
+    }
+  },
+  "info" : {
+    "title" : "Pórcia: pagamento falso",
+    "version" : "1"
+  }
+}
